@@ -1,0 +1,3492 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TeamPlaner Pro – Personal-, Schicht- & Urlaubsübersicht</title>
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <!-- FontAwesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#eff6ff',
+              100: '#dbeafe',
+              500: '#3b82f6',
+              600: '#2563eb',
+              700: '#1d4ed8',
+              900: '#1e3a8a',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* Benutzerdefinierte Scrollbars für große Kalendermatrizen */
+    .custom-scrollbar::-webkit-scrollbar {
+      height: 10px;
+      width: 10px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-track {
+      background: #f1f5f9;
+      border-radius: 6px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 6px;
+      border: 2px solid #f1f5f9;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+
+    /* Sticky Erste Spalte (Mitarbeiter-Namen) */
+    .sticky-col {
+      position: sticky;
+      left: 0;
+      z-index: 20;
+    }
+    .sticky-header-corner {
+      position: sticky;
+      left: 0;
+      top: 0;
+      z-index: 30;
+    }
+
+    /* Feiertags-Hintergrundmuster (dezente diagonale Schraffur + Rosé-Tönung) */
+    .holiday-cell-bg {
+      background-color: #ffe4e6;
+      background-image: repeating-linear-gradient(
+        -45deg,
+        rgba(244, 63, 94, 0.08),
+        rgba(244, 63, 94, 0.08) 4px,
+        transparent 4px,
+        transparent 8px
+      );
+    }
+
+    /* Sanfte Animation für Modals und Toasts */
+    @keyframes fadeInScale {
+      from { opacity: 0; transform: scale(0.96); }
+      to { opacity: 1; transform: scale(1); }
+    }
+    .animate-modal {
+      animation: fadeInScale 0.16s ease-out forwards;
+    }
+
+    /* Professionelle Querformat-Druckansicht für Offline-Mitarbeiter */
+    @page {
+      size: landscape;
+      margin: 8mm;
+    }
+
+    @media print {
+      * {
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+      html, body {
+        background: #ffffff !important;
+        color: #0f172a !important;
+        font-size: 9pt !important;
+        width: 100% !important;
+        margin: 0 !important;
+        padding: 0 !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      .print-only {
+        display: block !important;
+      }
+      .print-only-flex {
+        display: flex !important;
+      }
+      main {
+        max-width: 100% !important;
+        padding: 0 !important;
+        margin: 0 !important;
+      }
+      .shadow-sm, .shadow-md, .shadow-lg, .shadow-xs, .shadow-2xs {
+        box-shadow: none !important;
+      }
+      .rounded-2xl, .rounded-xl {
+        border-radius: 4px !important;
+      }
+      .overflow-x-auto {
+        overflow: visible !important;
+      }
+      .sticky-col, .sticky-header-corner {
+        position: static !important;
+        box-shadow: none !important;
+      }
+      table {
+        width: 100% !important;
+        table-layout: auto !important;
+        border-collapse: collapse !important;
+      }
+      th, td {
+        padding: 2px 3px !important;
+        font-size: 7.5pt !important;
+        height: auto !important;
+        min-width: 0 !important;
+      }
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans antialiased min-h-screen flex flex-col">
+
+  <!-- ===================================================================== -->
+  <!-- NUR IM DRUCK SICHTBARER OFFIZIELLER DOKUMENTENKOPF                     -->
+  <!-- ===================================================================== -->
+  <div id="print-header" class="hidden print-only-flex items-center justify-between border-b-2 border-slate-800 pb-3 mb-4">
+    <div>
+      <div class="text-xs uppercase tracking-wider text-slate-500 font-semibold">TeamPlaner Pro • Offline-Aushang</div>
+      <h1 id="print-doc-title" class="text-xl font-bold text-slate-900">Übersichtsplan</h1>
+      <p id="print-doc-subtitle" class="text-xs text-slate-600 mt-0.5"></p>
+      <div id="print-legend-container" class="flex flex-wrap items-center gap-3 mt-2 text-[10px]">
+        <!-- Dynamisch aus Kategorien befüllt -->
+      </div>
+    </div>
+    <div class="text-right flex flex-col items-end">
+      <img id="print-logo-img" src="" alt="Firmenlogo" class="hidden max-h-12 w-auto object-contain mb-1" />
+      <span id="print-timestamp" class="text-[10px] text-slate-500"></span>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- KOPFZEILE (HEADER) MIT NAVIGATION, BUNDESLAND, ADMIN & FIRMENLOGO     -->
+  <!-- ===================================================================== -->
+  <header class="bg-white border-b border-slate-200 shadow-sm sticky top-0 z-40 no-print">
+    <div class="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex flex-wrap items-center justify-between py-3 gap-3">
+        
+        <!-- Links: App-Titel & Modus-Anzeige -->
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-700 text-white flex items-center justify-center shadow-md shrink-0">
+            <i class="fa-solid fa-calendar-check text-lg"></i>
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <h1 class="text-lg sm:text-xl font-bold text-slate-900 tracking-tight leading-tight">
+                TeamPlaner <span class="text-blue-600">Pro</span>
+              </h1>
+              <span id="role-badge-user" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-600 border border-slate-200">
+                <i class="fa-solid fa-eye mr-1"></i>Benutzer (Leseansicht)
+              </span>
+              <span id="role-badge-admin" class="hidden px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-300">
+                <i class="fa-solid fa-shield-halved mr-1"></i>Admin-Modus
+              </span>
+            </div>
+            <p id="last-loaded-info" class="text-[11px] text-slate-500 hidden sm:block">Stand: Lokale Daten</p>
+          </div>
+        </div>
+
+        <!-- Mitte: Hauptnavigation (Tabs) -->
+        <nav class="order-3 xl:order-2 w-full xl:w-auto overflow-x-auto">
+          <div class="flex items-center gap-1.5 bg-slate-100 p-1 rounded-xl border border-slate-200/80 min-w-max">
+            <button onclick="switchTab('monthly')" id="nav-monthly"
+              class="nav-btn px-3.5 py-2 rounded-lg text-sm font-medium transition-all flex items-center gap-2 bg-white text-blue-700 shadow-sm">
+              <i class="fa-solid fa-table-cells"></i>
+              <span>Monatsübersicht</span>
+            </button>
+            <button onclick="switchTab('employee-year')" id="nav-employee-year"
+              class="nav-btn px-3.5 py-2 rounded-lg text-sm font-medium transition-all flex items-center gap-2 text-slate-600 hover:text-slate-900 hover:bg-white/60">
+              <i class="fa-solid fa-user-clock"></i>
+              <span>Mitarbeiter-Jahr</span>
+            </button>
+            <button onclick="switchTab('vacation-year')" id="nav-vacation-year"
+              class="nav-btn px-3.5 py-2 rounded-lg text-sm font-medium transition-all flex items-center gap-2 text-slate-600 hover:text-slate-900 hover:bg-white/60">
+              <i class="fa-solid fa-umbrella-beach"></i>
+              <span>Gesamt-Urlaubsübersicht</span>
+            </button>
+            <!-- Nur im Admin-Modus sichtbar -->
+            <button onclick="switchTab('master-data')" id="nav-master-data"
+              class="hidden nav-btn px-3.5 py-2 rounded-lg text-sm font-medium transition-all flex items-center gap-2 text-slate-600 hover:text-slate-900 hover:bg-white/60">
+              <i class="fa-solid fa-users-gear"></i>
+              <span>Mitarbeiter & Abteilungen</span>
+            </button>
+          </div>
+        </nav>
+
+        <!-- Rechts: Bundesland, Aktualisieren, Admin-Aktionen, Login & Firmenlogo -->
+        <div class="order-2 xl:order-3 flex flex-wrap items-center gap-2">
+          
+          <!-- Bundesland-Auswahl für Feiertage (für alle Mitarbeiter verfügbar) -->
+          <div class="flex items-center gap-1.5 bg-rose-50/80 border border-rose-200 rounded-xl px-2.5 py-1.5" title="Bundesland für Feiertagsberechnung wählen">
+            <i class="fa-solid fa-landmark-flag text-rose-600 text-xs"></i>
+            <label for="federal-state-select" class="sr-only">Bundesland</label>
+            <select id="federal-state-select" onchange="changeFederalState(this.value)"
+              class="bg-transparent text-xs font-semibold text-rose-950 focus:outline-none cursor-pointer pr-1">
+            </select>
+          </div>
+
+          <!-- Daten aktualisieren (für alle Nutzer zum Laden der neuesten Safes-Datei) -->
+          <button onclick="openSyncModal()" title="Neueste Sicherungsdatei aus dem Safes-Ordner laden"
+            class="px-3 py-2 rounded-xl border border-blue-200 bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-semibold transition flex items-center gap-1.5">
+            <i class="fa-solid fa-arrows-rotate"></i>
+            <span class="hidden sm:inline">Aktualisieren</span>
+          </button>
+
+          <!-- Nur Admin: Speichern mit Zeitstempel in Safes -->
+          <button id="admin-save-safe-btn" onclick="saveSafeWithTimestamp()" title="Aktuellen Stand mit Datum & Uhrzeit in Safes speichern"
+            class="hidden px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-xs transition flex items-center gap-1.5">
+            <i class="fa-solid fa-floppy-disk"></i>
+            <span>Speichern (Safes)</span>
+          </button>
+
+          <!-- Nur Admin: Einstellungen (Safes-Ordner, Passwort, Reset) -->
+          <div id="admin-settings-wrapper" class="hidden relative">
+            <button onclick="toggleBackupMenu()" title="Admin-Einstellungen & Serverpfad"
+              class="p-2.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 transition">
+              <i class="fa-solid fa-gear"></i>
+            </button>
+            <div id="backup-dropdown" class="hidden absolute right-0 mt-2 w-72 bg-white rounded-xl shadow-xl border border-slate-200 py-1.5 z-50 text-xs">
+              <div class="px-3.5 py-2 border-b border-slate-100 font-bold text-slate-500 uppercase tracking-wider">
+                Admin-Einstellungen
+              </div>
+              <button onclick="openAdminSettingsModal()" class="w-full text-left px-4 py-2.5 hover:bg-slate-50 flex items-center gap-2.5 text-slate-700 font-medium">
+                <i class="fa-solid fa-folder-tree text-blue-600 w-4"></i> Safes-Ordner & Passwort verwalten
+              </button>
+              <button onclick="saveSafeWithTimestamp()" class="w-full text-left px-4 py-2.5 hover:bg-slate-50 flex items-center gap-2.5 text-slate-700 font-medium">
+                <i class="fa-solid fa-clock-rotate-left text-emerald-600 w-4"></i> Jetzt mit Zeitstempel sichern
+              </button>
+              <div class="border-t border-slate-100 my-1"></div>
+              <button onclick="openResetModal()" class="w-full text-left px-4 py-2.5 hover:bg-red-50 flex items-center gap-2.5 text-red-600 font-medium">
+                <i class="fa-solid fa-rotate-left w-4"></i> Beispieldaten wiederherstellen
+              </button>
+            </div>
+          </div>
+
+          <!-- Admin-Login / Logout Button -->
+          <button id="admin-login-btn" onclick="openAdminLoginModal()"
+            class="px-3 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-xs font-semibold transition flex items-center gap-1.5">
+            <i class="fa-solid fa-lock text-slate-500"></i>
+            <span>Admin-Login</span>
+          </button>
+
+          <button id="admin-logout-btn" onclick="logoutAdmin()"
+            class="hidden px-3 py-2 rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-900 text-xs font-semibold transition flex items-center gap-1.5">
+            <i class="fa-solid fa-right-from-bracket"></i>
+            <span>Abmelden</span>
+          </button>
+
+          <!-- Firmenlogo Platzhalter (Upload nur für Admin aktiv) -->
+          <div class="relative group">
+            <label id="logo-upload-label" for="logo-upload-input" title="Firmenlogo (nur im Admin-Modus änderbar)"
+              class="flex items-center justify-center h-11 min-w-[135px] max-w-[190px] px-3 rounded-xl border-2 border-dashed border-slate-300 bg-slate-50/80 transition-all overflow-hidden">
+              <img id="company-logo-img" src="" alt="Firmenlogo" class="hidden max-h-9 w-auto object-contain" />
+              <div id="company-logo-placeholder" class="flex items-center gap-2 text-slate-500">
+                <i class="fa-regular fa-building text-base"></i>
+                <div class="text-left leading-tight">
+                  <span class="block text-[11px] font-bold tracking-wider uppercase">IHR FIRMENLOGO</span>
+                  <span id="logo-upload-hint" class="block text-[9px] text-slate-400">Admin-Upload</span>
+                </div>
+              </div>
+            </label>
+            <input id="logo-upload-input" type="file" accept="image/*" onchange="handleLogoUpload(event)" class="hidden" disabled />
+            <button id="remove-logo-btn" onclick="removeCompanyLogo()" title="Firmenlogo entfernen"
+              class="hidden absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-red-500 text-white text-[10px] items-center justify-center shadow hover:bg-red-600">
+              <i class="fa-solid fa-xmark"></i>
+            </button>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </header>
+
+  <!-- ===================================================================== -->
+  <!-- HAUPTINHALT (DYNAMISCHE ANSICHTEN)                                    -->
+  <!-- ===================================================================== -->
+  <main class="flex-1 max-w-[1600px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+    <!-- =================================================================== -->
+    <!-- SEITE 1: MONATSÜBERSICHT (HAUPTKALENDER)                            -->
+    <!-- =================================================================== -->
+    <section id="view-monthly" class="space-y-5">
+      <!-- Steuerungsleiste, Sortierung, Export & Dynamische Legende -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5 no-print space-y-4">
+        <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-4">
+          
+          <!-- Dropdowns für Monat, Jahr, Abteilung & Sortierung -->
+          <div class="flex flex-wrap items-center gap-2.5">
+            <div class="flex items-center gap-1.5">
+              <button onclick="changeMonth(-1)" title="Vorheriger Monat"
+                class="p-2.5 rounded-xl border border-slate-200 hover:bg-slate-100 text-slate-600 transition">
+                <i class="fa-solid fa-chevron-left text-xs"></i>
+              </button>
+              <select id="month-select" onchange="renderMonthlyView()"
+                class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500">
+              </select>
+              <select id="year-select" onchange="renderMonthlyView()"
+                class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500">
+              </select>
+              <button onclick="changeMonth(1)" title="Nächster Monat"
+                class="p-2.5 rounded-xl border border-slate-200 hover:bg-slate-100 text-slate-600 transition">
+                <i class="fa-solid fa-chevron-right text-xs"></i>
+              </button>
+            </div>
+
+            <button onclick="jumpToToday()"
+              class="px-3 py-2 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition">
+              Heute
+            </button>
+
+            <div class="h-6 w-px bg-slate-200 hidden sm:block"></div>
+
+            <!-- Abteilungsfilter -->
+            <div class="flex items-center gap-1.5">
+              <label for="monthly-dept-filter" class="text-xs font-medium text-slate-500">Abteilung:</label>
+              <select id="monthly-dept-filter" onchange="renderMonthlyView()"
+                class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                <option value="ALL">Alle Abteilungen</option>
+              </select>
+            </div>
+
+            <!-- Sortier-Dropdown -->
+            <div class="flex items-center gap-1.5">
+              <label for="monthly-sort-select" class="text-xs font-medium text-slate-500">
+                <i class="fa-solid fa-arrow-down-a-z text-slate-400 mr-0.5"></i>Sortierung:
+              </label>
+              <select id="monthly-sort-select" onchange="renderMonthlyView()"
+                class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                <option value="DEPT_ASC">Abteilung (A–Z)</option>
+                <option value="DEPT_DESC">Abteilung (Z–A)</option>
+                <option value="NAME_ASC">Name (A–Z)</option>
+                <option value="NAME_DESC">Name (Z–A)</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Offline-Export: Drucken / PDF & Excel -->
+          <div class="flex flex-wrap items-center gap-2">
+            <button onclick="printCurrentView('monthly')"
+              class="px-3.5 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-xs font-semibold transition flex items-center gap-1.5 shadow-2xs">
+              <i class="fa-solid fa-print text-slate-600"></i>
+              <span>Drucken / PDF</span>
+            </button>
+            <button onclick="exportCurrentViewExcel('monthly')"
+              class="px-3.5 py-2 rounded-xl border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-semibold transition flex items-center gap-1.5 shadow-2xs">
+              <i class="fa-solid fa-file-excel text-emerald-600"></i>
+              <span>Excel-Export</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Dynamische Farblegende (inkl. benutzerdefinierter Kategorien & Feiertag) -->
+        <div class="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3 text-xs">
+          <div id="monthly-dynamic-legend" class="flex flex-wrap items-center gap-2 sm:gap-2.5">
+            <!-- Dynamisch befüllt -->
+          </div>
+          <p id="monthly-active-count" class="font-medium text-slate-600 shrink-0"></p>
+        </div>
+      </div>
+
+      <!-- Hinweiszeile für Interaktion & Feiertage im Monat -->
+      <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 px-1 no-print">
+        <p id="monthly-role-hint">
+          <i class="fa-solid fa-eye text-slate-400 mr-1"></i> Leseansicht aktiv. Für Änderungen an Schichten oder Urlauben bitte oben rechts über <strong>Admin-Login</strong> anmelden.
+        </p>
+        <p id="monthly-holidays-summary" class="text-rose-700 font-medium"></p>
+      </div>
+
+      <!-- Haupt-Kalendertabelle (Y = Mitarbeiter, X = Tage des Monats) -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="overflow-x-auto custom-scrollbar">
+          <table id="monthly-calendar-table" class="w-full border-collapse text-sm">
+            <!-- Wird dynamisch per JS befüllt -->
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- SEITE 2: MITARBEITER-JAHRESÜBERSICHT (NUR AKTIVE MITARBEITER)       -->
+    <!-- =================================================================== -->
+    <section id="view-employee-year" class="hidden space-y-5">
+      <!-- Kopfbereich: Mitarbeiter- & Jahresauswahl + Export -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 no-print">
+        <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-4">
+          <div class="flex flex-wrap items-center gap-3">
+            <div>
+              <label for="emp-year-select-person" class="block text-xs font-semibold text-slate-500 mb-1">Aktiven Mitarbeiter auswählen</label>
+              <select id="emp-year-select-person" onchange="renderEmployeeYearView()"
+                class="rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm font-semibold text-slate-800 min-w-[240px] focus:outline-none focus:ring-2 focus:ring-blue-500">
+              </select>
+            </div>
+
+            <div>
+              <label for="emp-year-select-year" class="block text-xs font-semibold text-slate-500 mb-1">Kalenderjahr</label>
+              <select id="emp-year-select-year" onchange="renderEmployeeYearView()"
+                class="rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500">
+              </select>
+            </div>
+
+            <div id="emp-year-profile-badges" class="flex flex-wrap items-center gap-2 pt-4">
+              <!-- Abteilung, Status, Geburtstag Badge -->
+            </div>
+          </div>
+
+          <!-- Druck & Excel Buttons -->
+          <div class="flex flex-wrap items-center gap-2">
+            <button onclick="printCurrentView('employee-year')"
+              class="px-3.5 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-xs font-semibold transition flex items-center gap-1.5">
+              <i class="fa-solid fa-print text-slate-600"></i>
+              <span>Drucken / PDF</span>
+            </button>
+            <button onclick="exportCurrentViewExcel('employee-year')"
+              class="px-3.5 py-2 rounded-xl border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-semibold transition flex items-center gap-1.5">
+              <i class="fa-solid fa-file-excel text-emerald-600"></i>
+              <span>Excel-Export</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Dynamische Jahresstatistik-Karten für alle definierten Kategorien -->
+        <div id="emp-year-stats" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5 mt-4 pt-4 border-t border-slate-100">
+          <!-- Dynamisch gefüllt -->
+        </div>
+      </div>
+
+      <!-- 12-Monats-Matrix (Monate Jan-Dez auf Y, Tage 1-31 auf X) -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="px-5 py-3.5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 bg-slate-50/60 no-print">
+          <h2 id="emp-year-heading" class="font-bold text-slate-800 text-base">Jahreskalender</h2>
+          <span id="emp-year-edit-hint" class="text-xs text-slate-500">Leseansicht (nur aktive Mitarbeiter werden gelistet)</span>
+        </div>
+        <div class="overflow-x-auto custom-scrollbar">
+          <table id="emp-year-table" class="w-full border-collapse text-xs">
+            <!-- Dynamisch gefüllt -->
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- SEITE 3: GESAMT-URLAUBSÜBERSICHT (JAHRESKALENDER MIT ABTEILUNGEN)    -->
+    <!-- =================================================================== -->
+    <section id="view-vacation-year" class="hidden space-y-5">
+      <!-- Filterleiste: Jahr + Sortierung + Export + Abteilungsfilter -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4 no-print">
+        <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-4">
+          <div class="flex flex-wrap items-center gap-3">
+            <div>
+              <label for="vac-year-select" class="block text-xs font-semibold text-slate-500 mb-1">Kalenderjahr</label>
+              <select id="vac-year-select" onchange="renderVacationYearView()"
+                class="rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500">
+              </select>
+            </div>
+
+            <!-- Sortierung in der Gesamt-Urlaubsübersicht -->
+            <div>
+              <label for="vac-sort-select" class="block text-xs font-semibold text-slate-500 mb-1">Sortierung</label>
+              <select id="vac-sort-select" onchange="renderVacationYearView()"
+                class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                <option value="DEPT_ASC">Abteilung (A–Z)</option>
+                <option value="DEPT_DESC">Abteilung (Z–A)</option>
+                <option value="NAME_ASC">Name (A–Z)</option>
+                <option value="NAME_DESC">Name (Z–A)</option>
+              </select>
+            </div>
+
+            <!-- Zusatzoption Geburtstag -->
+            <div class="pt-4 flex flex-wrap items-center gap-2.5">
+              <label class="inline-flex items-center gap-2 text-xs font-medium text-slate-700 cursor-pointer bg-slate-100 px-3 py-2 rounded-xl">
+                <input type="checkbox" id="vac-show-bday" checked onchange="renderVacationYearView()" class="rounded text-blue-600 focus:ring-blue-500" />
+                <span>Geburtstage (🎂) markieren</span>
+              </label>
+            </div>
+          </div>
+
+          <!-- Offline-Export: Drucken / PDF & Excel -->
+          <div class="flex flex-wrap items-center gap-2">
+            <button onclick="printCurrentView('vacation-year')"
+              class="px-3.5 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-xs font-semibold transition flex items-center gap-1.5">
+              <i class="fa-solid fa-print text-slate-600"></i>
+              <span>Drucken / PDF</span>
+            </button>
+            <button onclick="exportCurrentViewExcel('vacation-year')"
+              class="px-3.5 py-2 rounded-xl border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-semibold transition flex items-center gap-1.5">
+              <i class="fa-solid fa-file-excel text-emerald-600"></i>
+              <span>Excel-Export</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Mehrstufiger Abteilungsfilter + Monats-Schnellsprung -->
+        <div class="pt-3 border-t border-slate-100 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="text-xs font-semibold text-slate-600 mr-1">
+              <i class="fa-solid fa-filter text-blue-600 mr-1"></i>Abteilungen:
+            </span>
+            <button onclick="selectAllVacDepartments()" id="vac-dept-all-btn"
+              class="px-3 py-1.5 rounded-lg text-xs font-semibold border transition">
+              Alle Abteilungen
+            </button>
+            <div id="vac-dept-chips" class="flex flex-wrap items-center gap-2">
+              <!-- Dynamische Abteilungs-Toggle-Chips -->
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-1">
+            <span class="text-xs font-semibold text-slate-500 mr-1">Monat:</span>
+            <div id="vac-month-jump-btns" class="flex flex-wrap gap-1"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Jahresmatrix Gesamt-Urlaubsübersicht -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="px-5 py-3.5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 bg-slate-50/60 no-print">
+          <div>
+            <h2 class="font-bold text-slate-800 text-base">Jahres-Urlaubsmatrix (Aktive Mitarbeiter)</h2>
+            <p class="text-xs text-slate-500">Angezeigt werden die vom Administrator für die Gesamt-Urlaubsübersicht freigeschalteten Kategorien.</p>
+          </div>
+          <div id="vac-dynamic-legend" class="flex flex-wrap items-center gap-3 text-xs">
+            <!-- Dynamische Legende der freigeschalteten Kategorien -->
+          </div>
+        </div>
+        <div id="vac-scroll-container" class="overflow-x-auto custom-scrollbar">
+          <table id="vac-year-table" class="border-collapse text-xs">
+            <!-- Dynamisch gefüllt -->
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- SEITE 4: MITARBEITER, ABTEILUNGEN & KATEGORIEN (NUR ADMIN)          -->
+    <!-- =================================================================== -->
+    <section id="view-master-data" class="hidden space-y-6 no-print">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        
+        <!-- Linke Spalte (5/12): Ereignis-Kategorien & Abteilungen verwalten -->
+        <div class="lg:col-span-5 space-y-6">
+          
+          <!-- BOX 1: EREIGNIS-KATEGORIEN VERWALTEN -->
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+            <div class="flex items-center justify-between gap-2 mb-1">
+              <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                <i class="fa-solid fa-tags text-blue-600"></i> Ereignis-Kategorien
+              </h2>
+              <button onclick="openCategoryModal()"
+                class="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-xs transition flex items-center gap-1.5">
+                <i class="fa-solid fa-plus"></i>
+                <span>Neue Kategorie</span>
+              </button>
+            </div>
+            <p class="text-xs text-slate-500 mb-4">
+              Definieren Sie Langtext, Kurztext (Buchstabe/Zahl) und Farbe. Legen Sie per Schalter fest, welche Kategorien in der <strong>Gesamt-Urlaubsübersicht</strong> erscheinen.
+            </p>
+
+            <!-- Liste bestehender Kategorien -->
+            <div id="categories-list" class="space-y-2.5">
+              <!-- Dynamisch befüllt -->
+            </div>
+          </div>
+
+          <!-- BOX 2: ABTEILUNGEN VERWALTEN -->
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+            <h2 class="text-base font-bold text-slate-900 flex items-center gap-2 mb-1">
+              <i class="fa-solid fa-sitemap text-blue-600"></i> Abteilungen verwalten
+            </h2>
+            <p class="text-xs text-slate-500 mb-4">Definieren Sie Abteilungen und weisen Sie diesen Farben zu.</p>
+
+            <!-- Neue Abteilung hinzufügen -->
+            <form onsubmit="addDepartment(event)" class="flex items-center gap-2 mb-4">
+              <input type="color" id="new-dept-color" value="#2563eb" title="Abteilungsfarbe wählen"
+                class="w-10 h-10 p-1 rounded-xl border border-slate-300 cursor-pointer bg-white shrink-0" />
+              <input type="text" id="new-dept-name" placeholder="z. B. Logistik, IT..." required
+                class="flex-1 rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+              <button type="submit"
+                class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold shadow-xs transition shrink-0">
+                <i class="fa-solid fa-plus"></i>
+              </button>
+            </form>
+
+            <!-- Liste bestehender Abteilungen -->
+            <div id="departments-list" class="space-y-2">
+              <!-- Dynamisch befüllt -->
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Rechte Spalte (7/12): Mitarbeiter verwalten -->
+        <div class="lg:col-span-7 space-y-4">
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+              <div>
+                <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                  <i class="fa-solid fa-users text-blue-600"></i> Mitarbeiterverwaltung
+                </h2>
+                <p class="text-xs text-slate-500">Nur <span class="font-semibold text-emerald-600">aktive</span> Mitarbeiter und deren Geburtstage erscheinen in den Kalendern.</p>
+              </div>
+              <button onclick="openEmployeeModal()"
+                class="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold shadow-sm transition flex items-center gap-2">
+                <i class="fa-solid fa-user-plus"></i>
+                <span>Neuer Mitarbeiter</span>
+              </button>
+            </div>
+
+            <!-- Filter für Mitarbeiterliste (Alle / Aktiv / Passiv) -->
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-4 pb-3 border-b border-slate-100">
+              <div class="flex items-center gap-1.5 bg-slate-100 p-1 rounded-xl text-xs font-semibold">
+                <button onclick="setMasterFilter('ALL')" id="mf-ALL" class="mf-btn px-3 py-1.5 rounded-lg bg-white text-slate-800 shadow-xs">Alle</button>
+                <button onclick="setMasterFilter('ACTIVE')" id="mf-ACTIVE" class="mf-btn px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900">Nur Aktive</button>
+                <button onclick="setMasterFilter('PASSIVE')" id="mf-PASSIVE" class="mf-btn px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900">Nur Passive</button>
+              </div>
+              <div class="relative">
+                <i class="fa-solid fa-magnifying-glass absolute left-3 top-2.5 text-slate-400 text-xs"></i>
+                <input type="text" id="master-search" oninput="renderMasterDataView()" placeholder="Mitarbeiter suchen..."
+                  class="pl-8 pr-3 py-1.5 rounded-xl border border-slate-300 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500" />
+              </div>
+            </div>
+
+            <!-- Mitarbeitertabelle -->
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse text-sm">
+                <thead>
+                  <tr class="border-b border-slate-200 text-xs font-semibold text-slate-500 uppercase tracking-wider bg-slate-50/70">
+                    <th class="py-3 px-3 rounded-tl-lg">Status</th>
+                    <th class="py-3 px-3">Mitarbeiter</th>
+                    <th class="py-3 px-3">Abteilung</th>
+                    <th class="py-3 px-3">Geburtstag</th>
+                    <th class="py-3 px-3 text-center">Urlaub/Jahr</th>
+                    <th class="py-3 px-3 text-right rounded-tr-lg">Aktionen</th>
+                  </tr>
+                </thead>
+                <tbody id="employees-table-body" class="divide-y divide-slate-100">
+                  <!-- Dynamisch befüllt -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 1: EREIGNISSE BEARBEITEN (MIT DYNAMISCHEN KATEGORIEN & FEIERTAG)-->
+  <!-- ===================================================================== -->
+  <div id="event-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-md w-full overflow-hidden animate-modal">
+      <div class="px-5 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+        <div>
+          <h3 id="event-modal-title" class="font-bold text-slate-900 text-base">Eintrag bearbeiten</h3>
+          <p id="event-modal-subtitle" class="text-xs text-slate-500"></p>
+        </div>
+        <button onclick="closeEventModal()" class="text-slate-400 hover:text-slate-700 p-1.5 rounded-lg">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+
+      <div class="p-5 space-y-4 max-h-[80vh] overflow-y-auto">
+        <!-- Hinweis falls Feiertag am Starttag -->
+        <div id="event-modal-holiday-banner" class="hidden p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-900 text-xs flex items-center gap-2.5">
+          <i class="fa-solid fa-landmark-flag text-rose-600 text-base shrink-0"></i>
+          <div>
+            <span id="event-modal-holiday-name" class="font-bold block">Feiertag</span>
+            <span id="event-modal-holiday-state" class="text-rose-700">Gesetzlicher Feiertag im gewählten Bundesland.</span>
+          </div>
+        </div>
+
+        <!-- Hinweis falls Geburtstag am Starttag -->
+        <div id="event-modal-bday-banner" class="hidden p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs flex items-center gap-2.5">
+          <span class="text-lg">🎂</span>
+          <div>
+            <span class="font-bold block">Geburtstag an diesem Tag!</span>
+            <span>Wird automatisch aus den Stammdaten im Kalender angezeigt.</span>
+          </div>
+        </div>
+
+        <!-- Datumsbereich & Nicht-Arbeitstage überspringen -->
+        <div class="grid grid-cols-2 gap-3 bg-slate-50 p-3 rounded-xl border border-slate-200/80">
+          <div>
+            <label for="event-start-date" class="block text-[11px] font-semibold text-slate-500 mb-1">Von Datum</label>
+            <input type="date" id="event-start-date"
+              class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs font-medium bg-white focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+          <div>
+            <label for="event-end-date" class="block text-[11px] font-semibold text-slate-500 mb-1">Bis Datum (inkl.)</label>
+            <input type="date" id="event-end-date"
+              class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs font-medium bg-white focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+          <div class="col-span-2 pt-1">
+            <label class="inline-flex items-start gap-2 text-xs text-slate-700 cursor-pointer">
+              <input type="checkbox" id="event-skip-nonwork" checked class="rounded text-blue-600 mt-0.5" />
+              <span>Wochenenden (Sa/So) <strong>und Feiertage</strong> bei Mehrtages-Auswahl überspringen (standardmäßig arbeitsfrei)</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Dynamische Liste der vom Admin definierten Kategorien -->
+        <div>
+          <span class="block text-xs font-semibold text-slate-700 mb-2">Kategorien auswählen (kombinierbar):</span>
+          <div id="event-modal-categories-grid" class="grid grid-cols-2 gap-2.5">
+            <!-- Dynamisch befüllt -->
+          </div>
+        </div>
+      </div>
+
+      <div class="px-5 py-3.5 bg-slate-50 border-t border-slate-200 flex items-center justify-between gap-2">
+        <button onclick="clearEventRange()" type="button"
+          class="px-3.5 py-2 rounded-xl text-xs font-semibold text-red-600 hover:bg-red-50 border border-red-200 transition">
+          <i class="fa-solid fa-trash-can mr-1"></i> Einträge löschen
+        </button>
+        <div class="flex items-center gap-2">
+          <button onclick="closeEventModal()" type="button"
+            class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-200/70 transition">
+            Abbrechen
+          </button>
+          <button onclick="saveEventModal()" type="button"
+            class="px-4 py-2 rounded-xl text-xs font-semibold bg-blue-600 hover:bg-blue-700 text-white shadow-sm transition">
+            Speichern
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 1B: EREIGNIS-KATEGORIE ANLEGEN / BEARBEITEN (NUR ADMIN)         -->
+  <!-- ===================================================================== -->
+  <div id="category-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-md w-full overflow-hidden animate-modal">
+      <div class="px-5 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+        <h3 id="cat-modal-title" class="font-bold text-slate-900 text-base">Kategorie anlegen</h3>
+        <button onclick="closeCategoryModal()" class="text-slate-400 hover:text-slate-700 p-1.5 rounded-lg">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+
+      <form onsubmit="saveCategoryForm(event)" class="p-5 space-y-4">
+        <input type="hidden" id="cat-form-id" />
+
+        <div class="grid grid-cols-3 gap-3">
+          <div class="col-span-2">
+            <label for="cat-form-label" class="block text-xs font-semibold text-slate-700 mb-1">Langtext (Bezeichnung) *</label>
+            <input type="text" id="cat-form-label" required maxlength="30" placeholder="z. B. Urlaub, Homeoffice..."
+              oninput="updateCategoryPreview()"
+              class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+          <div>
+            <label for="cat-form-code" class="block text-xs font-semibold text-slate-700 mb-1">Kurztext *</label>
+            <input type="text" id="cat-form-code" required maxlength="3" placeholder="z. B. U, 1"
+              oninput="updateCategoryPreview()"
+              class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-bold text-center focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+        </div>
+
+        <!-- Farbauswahl + Schnell-Presets -->
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1.5">Farbe wählen *</label>
+          <div class="flex flex-wrap items-center gap-2">
+            <input type="color" id="cat-form-color" value="#10b981" oninput="updateCategoryPreview()"
+              class="w-10 h-10 p-1 rounded-xl border border-slate-300 cursor-pointer bg-white shrink-0" />
+            <div class="flex flex-wrap items-center gap-1.5">
+              <button type="button" onclick="setCatPresetColor('#10b981')" class="w-7 h-7 rounded-lg bg-[#10b981] border border-black/10" title="Grün"></button>
+              <button type="button" onclick="setCatPresetColor('#3b82f6')" class="w-7 h-7 rounded-lg bg-[#3b82f6] border border-black/10" title="Blau"></button>
+              <button type="button" onclick="setCatPresetColor('#f59e0b')" class="w-7 h-7 rounded-lg bg-[#f59e0b] border border-black/10" title="Orange / Bernstein"></button>
+              <button type="button" onclick="setCatPresetColor('#ef4444')" class="w-7 h-7 rounded-lg bg-[#ef4444] border border-black/10" title="Rot"></button>
+              <button type="button" onclick="setCatPresetColor('#8b5cf6')" class="w-7 h-7 rounded-lg bg-[#8b5cf6] border border-black/10" title="Violett"></button>
+              <button type="button" onclick="setCatPresetColor('#06b6d4')" class="w-7 h-7 rounded-lg bg-[#06b6d4] border border-black/10" title="Türkis"></button>
+              <button type="button" onclick="setCatPresetColor('#ec4899')" class="w-7 h-7 rounded-lg bg-[#ec4899] border border-black/10" title="Pink"></button>
+              <button type="button" onclick="setCatPresetColor('#475569')" class="w-7 h-7 rounded-lg bg-[#475569] border border-black/10" title="Schiefergrau"></button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Live-Vorschau -->
+        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between">
+          <span class="text-xs font-medium text-slate-600">Vorschau im Kalender:</span>
+          <div class="flex items-center gap-2">
+            <span id="cat-preview-badge" class="px-2 py-1 rounded text-xs font-bold shadow-2xs" style="background-color:#10b981;color:#ffffff;">U</span>
+            <span id="cat-preview-text" class="text-xs font-semibold text-slate-800">Urlaub</span>
+          </div>
+        </div>
+
+        <!-- Optionen: Gesamt-Urlaubsübersicht & Urlaubskontingent -->
+        <div class="space-y-2.5 pt-1">
+          <label class="flex items-center justify-between p-3 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer">
+            <div>
+              <span class="block text-xs font-bold text-slate-800">In „Gesamt-Urlaubsübersicht“ einblenden</span>
+              <span class="block text-[11px] text-slate-500">Zeigt diese Kategorie in der Jahresmatrix aller Mitarbeiter</span>
+            </div>
+            <input type="checkbox" id="cat-form-show-vac" class="w-4 h-4 rounded text-blue-600 focus:ring-blue-500" />
+          </label>
+
+          <label class="flex items-center justify-between p-3 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer">
+            <div>
+              <span class="block text-xs font-bold text-slate-800">Zählt als Urlaubstag (Resturlaub)</span>
+              <span class="block text-[11px] text-slate-500">Wird vom jährlichen Urlaubsanspruch abgezogen</span>
+            </div>
+            <input type="checkbox" id="cat-form-counts-vac" class="w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500" />
+          </label>
+        </div>
+
+        <div class="pt-2 flex items-center justify-end gap-2">
+          <button type="button" onclick="closeCategoryModal()"
+            class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100 transition">
+            Abbrechen
+          </button>
+          <button type="submit"
+            class="px-5 py-2 rounded-xl text-xs font-semibold bg-blue-600 hover:bg-blue-700 text-white shadow-sm transition">
+            Kategorie speichern
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 2: MITARBEITER HINZUFÜGEN / BEARBEITEN                          -->
+  <!-- ===================================================================== -->
+  <div id="employee-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-md w-full overflow-hidden animate-modal">
+      <div class="px-5 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+        <h3 id="emp-modal-title" class="font-bold text-slate-900 text-base">Mitarbeiter anlegen</h3>
+        <button onclick="closeEmployeeModal()" class="text-slate-400 hover:text-slate-700 p-1.5 rounded-lg">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+
+      <form onsubmit="saveEmployeeForm(event)" class="p-5 space-y-4">
+        <input type="hidden" id="emp-form-id" />
+
+        <div>
+          <label for="emp-form-name" class="block text-xs font-semibold text-slate-700 mb-1">Vor- und Nachname *</label>
+          <input type="text" id="emp-form-name" required placeholder="z. B. Julia Weber"
+            class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="emp-form-dept" class="block text-xs font-semibold text-slate-700 mb-1">Abteilung *</label>
+            <select id="emp-form-dept" required
+              class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+            </select>
+          </div>
+          <div>
+            <label for="emp-form-vacation-days" class="block text-xs font-semibold text-slate-700 mb-1">Urlaubstage / Jahr</label>
+            <input type="number" id="emp-form-vacation-days" min="0" max="60" value="30"
+              class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+        </div>
+
+        <div>
+          <label for="emp-form-birthday" class="block text-xs font-semibold text-slate-700 mb-1">Geburtsdatum (wiederholt sich jährlich) *</label>
+          <input type="date" id="emp-form-birthday" required
+            class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+        </div>
+
+        <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between">
+          <div>
+            <span class="block text-sm font-semibold text-slate-800">Mitarbeiter-Status</span>
+            <span id="emp-form-status-desc" class="text-xs text-emerald-600 font-medium">Aktiv – wird in Kalendern angezeigt</span>
+          </div>
+          <label class="relative inline-flex items-center cursor-pointer">
+            <input type="checkbox" id="emp-form-active" checked onchange="updateEmpModalStatusLabel()" class="sr-only peer" />
+            <div class="w-11 h-6 bg-slate-300 peer-focus:outline-none peer-focus:ring-2 peer-focus:ring-blue-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-emerald-500"></div>
+          </label>
+        </div>
+
+        <div class="pt-2 flex items-center justify-end gap-2">
+          <button type="button" onclick="closeEmployeeModal()"
+            class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100 transition">
+            Abbrechen
+          </button>
+          <button type="submit"
+            class="px-5 py-2 rounded-xl text-xs font-semibold bg-blue-600 hover:bg-blue-700 text-white shadow-sm transition">
+            Speichern
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 3: ADMIN-LOGIN                                                  -->
+  <!-- ===================================================================== -->
+  <div id="admin-login-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-sm w-full overflow-hidden animate-modal">
+      <div class="px-5 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+        <h3 class="font-bold text-slate-900 text-base flex items-center gap-2">
+          <i class="fa-solid fa-shield-halved text-blue-600"></i> Admin-Anmeldung
+        </h3>
+        <button onclick="closeAdminLoginModal()" class="text-slate-400 hover:text-slate-700 p-1.5 rounded-lg">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+      <form onsubmit="submitAdminLogin(event)" class="p-5 space-y-4">
+        <p class="text-xs text-slate-600">
+          Melden Sie sich mit dem Administrator-Passwort an, um Kategorien & Mitarbeiter zu verwalten, Schichten zu bearbeiten und Sicherungsdateien zu speichern.
+        </p>
+        <div>
+          <label for="admin-password-input" class="block text-xs font-semibold text-slate-700 mb-1">Admin-Passwort</label>
+          <input type="password" id="admin-password-input" required placeholder="Passwort eingeben..."
+            class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          <p class="text-[11px] text-slate-400 mt-1.5">Standardpasswort bei Ersteinrichtung: <code class="bg-slate-100 px-1.5 py-0.5 rounded text-slate-700 font-mono">admin123</code></p>
+        </div>
+        <div id="admin-login-error" class="hidden text-xs text-red-600 font-semibold bg-red-50 border border-red-200 rounded-lg px-3 py-2">
+          Falsches Passwort. Bitte erneut versuchen.
+        </div>
+        <div class="flex justify-end gap-2 pt-1">
+          <button type="button" onclick="closeAdminLoginModal()" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100">
+            Abbrechen
+          </button>
+          <button type="submit" class="px-4 py-2 rounded-xl text-xs font-semibold bg-blue-600 hover:bg-blue-700 text-white shadow-sm">
+            Anmelden
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 4: DATEN AKTUALISIEREN (BEIM START / SAFES-ORDNER LADEN)        -->
+  <!-- ===================================================================== -->
+  <div id="sync-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-lg w-full overflow-hidden animate-modal">
+      <div class="px-5 py-4 bg-gradient-to-r from-blue-600 to-indigo-700 text-white flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <i class="fa-solid fa-arrows-rotate text-lg"></i>
+          <div>
+            <h3 class="font-bold text-base leading-tight">Planungsdaten aktualisieren</h3>
+            <p class="text-xs text-blue-100">Neuesten Stand aus dem Server-Ordner laden</p>
+          </div>
+        </div>
+        <button onclick="closeSyncModal()" class="text-blue-100 hover:text-white p-1.5 rounded-lg">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+
+      <div class="p-5 space-y-4">
+        <p class="text-xs text-slate-600 leading-relaxed">
+          Damit alle Mitarbeiter denselben aktuellen Stand sehen, laden Sie bitte die neueste Sicherungsdatei (<code class="bg-slate-100 px-1 rounded text-slate-800">Planer_Safe_...json</code>) aus dem gemeinsamen Server-Verzeichnis:
+        </p>
+
+        <!-- Konfigurierter Server-Pfad mit Kopier-Button -->
+        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <span class="block text-[10px] font-bold uppercase tracking-wider text-slate-400">Server-Pfad (Safes-Ordner)</span>
+            <code id="sync-server-path-display" class="text-xs font-mono font-semibold text-slate-800 block truncate">K:\Dateien\Planer\Safes</code>
+          </div>
+          <button onclick="copyServerPath()" type="button"
+            class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 text-xs font-semibold text-slate-700 shrink-0 transition">
+            <i class="fa-regular fa-copy mr-1"></i>Pfad kopieren
+          </button>
+        </div>
+
+        <!-- Option A: Direkter Ordner-Zugriff (File System Access API) -->
+        <div id="fsa-sync-box" class="p-3.5 rounded-xl border border-blue-200 bg-blue-50/50 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-blue-900">
+              <i class="fa-solid fa-folder-open text-blue-600 mr-1.5"></i>1-Klick Ordner-Synchronisation
+            </span>
+            <span id="linked-folder-status" class="text-[11px] font-medium text-blue-700">Ordner wählen</span>
+          </div>
+          <p class="text-[11px] text-slate-600">
+            Wählen Sie einmalig den Ordner <strong>Safes</strong> aus. Die Anwendung sucht automatisch die Datei mit dem <strong>aktuellsten Datum & Uhrzeit</strong> im Namen heraus und lädt sie.
+          </p>
+          <button onclick="syncLatestFromDirectoryPicker()" type="button"
+            class="w-full py-2.5 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-xs transition flex items-center justify-center gap-2">
+            <i class="fa-solid fa-bolt"></i>
+            <span>Safes-Ordner öffnen & neueste Datei automatisch laden</span>
+          </button>
+        </div>
+
+        <!-- Option B: Mehrfach-Dateiauswahl -->
+        <div class="p-3.5 rounded-xl border border-slate-200 bg-white space-y-2">
+          <span class="block text-xs font-bold text-slate-800">
+            <i class="fa-solid fa-file-import text-emerald-600 mr-1.5"></i>Alternative: Dateien aus Safes auswählen
+          </span>
+          <p class="text-[11px] text-slate-500">
+            Sie können im Datei-Dialog auch alle Dateien markieren (<kbd class="px-1 py-0.5 bg-slate-100 border rounded text-[10px]">Strg+A</kbd>) – die App erkennt automatisch die Datei mit dem neuesten Datum/Uhrzeit.
+          </p>
+          <label class="w-full py-2 px-4 rounded-xl border border-slate-300 hover:bg-slate-50 text-slate-700 text-xs font-semibold transition flex items-center justify-center gap-2 cursor-pointer">
+            <i class="fa-solid fa-folder-tree"></i>
+            <span>Sicherungsdatei(en) auswählen...</span>
+            <input type="file" accept=".json" multiple onchange="handleMultiSafeFileImport(event)" class="hidden" />
+          </label>
+        </div>
+      </div>
+
+      <div class="px-5 py-3 bg-slate-50 border-t border-slate-200 flex items-center justify-between">
+        <span id="sync-current-stand" class="text-[11px] text-slate-500"></span>
+        <button onclick="closeSyncModal()" type="button"
+          class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-200/70 transition">
+          Mit aktuellem Stand fortfahren
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 5: ADMIN-EINSTELLUNGEN (SERVER-PFAD & PASSWORT ÄNDERN)          -->
+  <!-- ===================================================================== -->
+  <div id="admin-settings-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-md w-full overflow-hidden animate-modal">
+      <div class="px-5 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+        <h3 class="font-bold text-slate-900 text-base flex items-center gap-2">
+          <i class="fa-solid fa-sliders text-blue-600"></i> Admin-Einstellungen
+        </h3>
+        <button onclick="closeAdminSettingsModal()" class="text-slate-400 hover:text-slate-700 p-1.5 rounded-lg">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+      <form onsubmit="saveAdminSettings(event)" class="p-5 space-y-4">
+        <div>
+          <label for="settings-server-path" class="block text-xs font-semibold text-slate-700 mb-1">Server-Zielpfad für Sicherungen (Safes)</label>
+          <input type="text" id="settings-server-path" required placeholder="K:\Dateien\Planer\Safes"
+            class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          <p class="text-[11px] text-slate-500 mt-1">Dieser Pfad wird allen Mitarbeitern beim Aktualisieren als Speicherort angezeigt.</p>
+        </div>
+
+        <div class="p-3 rounded-xl bg-blue-50/60 border border-blue-200 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold text-blue-900">Verknüpfter Safes-Ordner (Direktspeicherung)</span>
+            <span id="settings-dir-handle-badge" class="text-[10px] font-bold px-2 py-0.5 rounded bg-white text-blue-700 border border-blue-200">Nicht verknüpft</span>
+          </div>
+          <button type="button" onclick="linkSafesDirectory()"
+            class="w-full py-2 px-3 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold transition">
+            <i class="fa-solid fa-folder-plus mr-1.5"></i>Safes-Ordner jetzt verknüpfen
+          </button>
+        </div>
+
+        <div class="border-t border-slate-100 pt-3">
+          <label for="settings-new-password" class="block text-xs font-semibold text-slate-700 mb-1">Neues Admin-Passwort (leer lassen = unverändert)</label>
+          <input type="password" id="settings-new-password" placeholder="Neues Passwort..."
+            class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+        </div>
+
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeAdminSettingsModal()" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100">
+            Abbrechen
+          </button>
+          <button type="submit" class="px-4 py-2 rounded-xl text-xs font-semibold bg-blue-600 hover:bg-blue-700 text-white">
+            Einstellungen speichern
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 6: BESTÄTIGUNGS-DIALOG (STATT ALERT/CONFIRM)                    -->
+  <!-- ===================================================================== -->
+  <div id="confirm-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-sm w-full p-5 space-y-4 animate-modal">
+      <div class="flex items-start gap-3">
+        <div class="w-10 h-10 rounded-full bg-red-100 text-red-600 flex items-center justify-center shrink-0">
+          <i class="fa-solid fa-triangle-exclamation"></i>
+        </div>
+        <div>
+          <h3 id="confirm-modal-title" class="font-bold text-slate-900 text-base">Bestätigung</h3>
+          <p id="confirm-modal-text" class="text-xs text-slate-600 mt-1"></p>
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button onclick="closeConfirmModal()" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100">
+          Abbrechen
+        </button>
+        <button id="confirm-modal-action-btn" class="px-4 py-2 rounded-xl text-xs font-semibold bg-red-600 hover:bg-red-700 text-white">
+          Bestätigen
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- TOAST BENACHRICHTIGUNG                                                -->
+  <!-- ===================================================================== -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 transform translate-y-16 opacity-0 transition-all duration-300 pointer-events-none no-print">
+    <div class="bg-slate-900 text-white px-4 py-3 rounded-xl shadow-lg text-xs font-medium flex items-center gap-2.5">
+      <i id="toast-icon" class="fa-solid fa-circle-check text-emerald-400"></i>
+      <span id="toast-msg">Gespeichert</span>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- JAVASCRIPT LOGIK: KATEGORIEN, FEIERTAGE, ROLLENSYSTEM & EXPORTE       -->
+  <!-- ===================================================================== -->
+  <script>
+    const MONTH_NAMES = [
+      'Januar', 'Februar', 'März', 'April', 'Mai', 'Juni',
+      'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'
+    ];
+    const MONTH_SHORT = ['Jan', 'Feb', 'Mär', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'];
+    const WEEKDAY_SHORT = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
+    const STORAGE_KEY = 'teamplaner_pro_data_v3';
+    const STATE_PREF_KEY = 'teamplaner_pro_federal_state';
+
+    // Alle 16 deutschen Bundesländer
+    const GERMAN_FEDERAL_STATES = [
+      { code: 'BW', name: 'Baden-Württemberg' },
+      { code: 'BY', name: 'Bayern' },
+      { code: 'BE', name: 'Berlin' },
+      { code: 'BB', name: 'Brandenburg' },
+      { code: 'HB', name: 'Bremen' },
+      { code: 'HH', name: 'Hamburg' },
+      { code: 'HE', name: 'Hessen' },
+      { code: 'MV', name: 'Mecklenburg-Vorpommern' },
+      { code: 'NI', name: 'Niedersachsen' },
+      { code: 'NW', name: 'Nordrhein-Westfalen' },
+      { code: 'RP', name: 'Rheinland-Pfalz' },
+      { code: 'SL', name: 'Saarland' },
+      { code: 'SN', name: 'Sachsen' },
+      { code: 'ST', name: 'Sachsen-Anhalt' },
+      { code: 'SH', name: 'Schleswig-Holstein' },
+      { code: 'TH', name: 'Thüringen' }
+    ];
+
+    const TODAY = new Date();
+    const CURRENT_YEAR = TODAY.getFullYear();
+    const CURRENT_MONTH = TODAY.getMonth();
+
+    // Standard-Kategorien (vom Admin frei anpassbar, erweiterbar und löschbar)
+    function getDefaultCategories() {
+      return [
+        { id: 'U', code: 'U', label: 'Urlaub', color: '#10b981', showInVacationOverview: true, countsAsVacation: true },
+        { id: 'F', code: 'F', label: 'Frühschicht', color: '#3b82f6', showInVacationOverview: false, countsAsVacation: false },
+        { id: 'S', code: 'S', label: 'Spätschicht', color: '#f59e0b', showInVacationOverview: false, countsAsVacation: false },
+        { id: 'K', code: 'K', label: 'Krank', color: '#ef4444', showInVacationOverview: true, countsAsVacation: false }
+      ];
+    }
+
+    // Globaler Anwendungszustand
+    let appState = {
+      companyLogo: null,
+      adminPassword: 'admin123',
+      serverSafePath: 'K:\\Dateien\\Planer\\Safes',
+      defaultFederalState: 'SN',
+      lastSavedAt: null,
+      lastLoadedFile: null,
+      categories: getDefaultCategories(),
+      departments: [],
+      employees: [],
+      events: {}
+    };
+
+    // Lokale Benutzereinstellung für das Bundesland (jeder Mitarbeiter kann sein Bundesland wählen)
+    let selectedFederalState = 'SN';
+
+    // Rollen- & UI-Status
+    let isAdmin = false;
+    let safesDirectoryHandle = null;
+    let currentTab = 'monthly';
+    let masterFilterStatus = 'ALL';
+    let vacSelectedDepts = new Set();
+    let activeEventModalContext = null;
+
+    // Cache für Feiertage pro Jahr & Bundesland
+    const holidayCache = {};
+
+    // =========================================================================
+    // DEUTSCHE FEIERTAGS-BERECHNUNG (BUNDESWEIT + ALLE 16 BUNDESLÄNDER)
+    // =========================================================================
+    function getEasterSunday(year) {
+      // Gaußsche Osterformel (Gregorianischer Kalender)
+      const a = year % 19;
+      const b = Math.floor(year / 100);
+      const c = year % 100;
+      const d = Math.floor(b / 4);
+      const e = b % 4;
+      const f = Math.floor((b + 8) / 25);
+      const g = Math.floor((b - f + 1) / 3);
+      const h = (19 * a + b - d - g + 15) % 30;
+      const i = Math.floor(c / 4);
+      const k = c % 4;
+      const l = (32 + 2 * e + 2 * i - h - k) % 7;
+      const m = Math.floor((a + 11 * h + 22 * l) / 451);
+      const month = Math.floor((h + l - 7 * m + 114) / 31) - 1; // 0-basiert
+      const day = ((h + l - 7 * m + 114) % 31) + 1;
+      return new Date(year, month, day);
+    }
+
+    function addDays(baseDate, days) {
+      const d = new Date(baseDate.getFullYear(), baseDate.getMonth(), baseDate.getDate());
+      d.setDate(d.getDate() + days);
+      return d;
+    }
+
+    function getHolidaysForYearAndState(year, stateCode) {
+      const cacheKey = `${year}_${stateCode}`;
+      if (holidayCache[cacheKey]) return holidayCache[cacheKey];
+
+      const map = {};
+      const register = (dateObj, name) => {
+        const iso = formatDateISO(dateObj);
+        if (map[iso]) {
+          map[iso] += ` / ${name}`;
+        } else {
+          map[iso] = name;
+        }
+      };
+
+      const easter = getEasterSunday(year);
+
+      // 1. Bundesweite gesetzliche Feiertage
+      register(new Date(year, 0, 1), 'Neujahr');
+      register(addDays(easter, -2), 'Karfreitag');
+      register(addDays(easter, 1), 'Ostermontag');
+      register(new Date(year, 4, 1), 'Tag der Arbeit');
+      register(addDays(easter, 39), 'Christi Himmelfahrt');
+      register(addDays(easter, 50), 'Pfingstmontag');
+      register(new Date(year, 9, 3), 'Tag der Deutschen Einheit');
+      register(new Date(year, 11, 25), '1. Weihnachtsfeiertag');
+      register(new Date(year, 11, 26), '2. Weihnachtsfeiertag');
+
+      // 2. Landesspezifische Feiertage nach Bundesland
+      // Heilige Drei Könige (6. Januar): BW, BY, ST
+      if (['BW', 'BY', 'ST'].includes(stateCode)) {
+        register(new Date(year, 0, 6), 'Heilige Drei Könige');
+      }
+
+      // Internationaler Frauentag (8. März): BE, MV
+      if (['BE', 'MV'].includes(stateCode)) {
+        register(new Date(year, 2, 8), 'Internationaler Frauentag');
+      }
+
+      // Ostersonntag & Pfingstsonntag (gesetzlich in BB)
+      if (stateCode === 'BB') {
+        register(easter, 'Ostersonntag');
+        register(addDays(easter, 49), 'Pfingstsonntag');
+      }
+
+      // Fronleichnam (60 Tage nach Ostern): BW, BY, HE, NW, RP, SL (sowie regional SN/TH)
+      if (['BW', 'BY', 'HE', 'NW', 'RP', 'SL'].includes(stateCode)) {
+        register(addDays(easter, 60), 'Fronleichnam');
+      }
+
+      // Mariä Himmelfahrt (15. August): SL (sowie überwiegend katholische Gemeinden in BY)
+      if (stateCode === 'SL') {
+        register(new Date(year, 7, 15), 'Mariä Himmelfahrt');
+      }
+
+      // Weltkindertag (20. September): TH
+      if (stateCode === 'TH') {
+        register(new Date(year, 8, 20), 'Weltkindertag');
+      }
+
+      // Reformationstag (31. Oktober): BB, HB, HH, MV, NI, SN, ST, SH, TH
+      if (['BB', 'HB', 'HH', 'MV', 'NI', 'SN', 'ST', 'SH', 'TH'].includes(stateCode)) {
+        register(new Date(year, 9, 31), 'Reformationstag');
+      }
+
+      // Allerheiligen (1. November): BW, BY, NW, RP, SL
+      if (['BW', 'BY', 'NW', 'RP', 'SL'].includes(stateCode)) {
+        register(new Date(year, 10, 1), 'Allerheiligen');
+      }
+
+      // Buß- und Bettag (Mittwoch vor dem 23. November): SN
+      if (stateCode === 'SN') {
+        const nov23 = new Date(year, 10, 23);
+        const dow = nov23.getDay(); // 0=So..6=Sa
+        const offsetToWednesday = dow === 3 ? 7 : ((dow + 4) % 7);
+        register(addDays(nov23, -offsetToWednesday), 'Buß- und Bettag');
+      }
+
+      holidayCache[cacheKey] = map;
+      return map;
+    }
+
+    function getHolidayName(dateObj) {
+      const year = dateObj.getFullYear();
+      const iso = formatDateISO(dateObj);
+      const holidays = getHolidaysForYearAndState(year, selectedFederalState);
+      return holidays[iso] || null;
+    }
+
+    function getFederalStateName(code) {
+      const found = GERMAN_FEDERAL_STATES.find(s => s.code === code);
+      return found ? found.name : code;
+    }
+
+    function changeFederalState(newCode) {
+      selectedFederalState = newCode;
+      try {
+        localStorage.setItem(STATE_PREF_KEY, newCode);
+      } catch (e) {}
+      if (isAdmin) {
+        appState.defaultFederalState = newCode;
+        saveState();
+      }
+      refreshAllViews();
+      showToast(`Bundesland auf ${getFederalStateName(newCode)} umgestellt.`);
+    }
+
+    // =========================================================================
+    // INITIALISIERUNG & BEISPIELDATEN
+    // =========================================================================
+    function getDefaultSeedData() {
+      const y = CURRENT_YEAR;
+      const m = String(CURRENT_MONTH + 1).padStart(2, '0');
+      const nextM = String(((CURRENT_MONTH + 1) % 12) + 1).padStart(2, '0');
+      const nextMYear = CURRENT_MONTH === 11 ? y + 1 : y;
+
+      const depts = [
+        { id: 'dept-1', name: 'Technik', color: '#2563eb' },
+        { id: 'dept-2', name: 'Verkauf', color: '#7c3aed' },
+        { id: 'dept-3', name: 'Lager', color: '#d97706' },
+        { id: 'dept-4', name: 'Verwaltung', color: '#059669' }
+      ];
+
+      const emps = [
+        { id: 'emp-1', name: 'Markus Schneider', deptId: 'dept-1', birthday: `1988-${m}-12`, active: true, vacationQuota: 30 },
+        { id: 'emp-2', name: 'Elena Hoffmann', deptId: 'dept-1', birthday: `1993-04-18`, active: true, vacationQuota: 30 },
+        { id: 'emp-3', name: 'Tobias Richter', deptId: 'dept-2', birthday: `1985-${m}-24`, active: true, vacationQuota: 28 },
+        { id: 'emp-4', name: 'Sarah Lindner', deptId: 'dept-2', birthday: `1996-08-05`, active: true, vacationQuota: 30 },
+        { id: 'emp-5', name: 'Daniel Krause', deptId: 'dept-3', birthday: `1990-02-14`, active: true, vacationQuota: 28 },
+        { id: 'emp-6', name: 'Laura Becker', deptId: 'dept-4', birthday: `1991-${nextM}-09`, active: true, vacationQuota: 30 },
+        { id: 'emp-7', name: 'Stefan Wagner (ausgeschieden)', deptId: 'dept-3', birthday: `1982-${m}-15`, active: false, vacationQuota: 28 }
+      ];
+
+      const events = {};
+      const addSampleRange = (empId, year, monthIdx, startDay, endDay, types) => {
+        for (let d = startDay; d <= endDay; d++) {
+          const dt = new Date(year, monthIdx, d);
+          if (dt.getMonth() !== monthIdx) continue;
+          const dow = dt.getDay();
+          if (dow === 0 || dow === 6) continue;
+          if (getHolidayName(dt)) continue;
+          events[`${empId}_${formatDateISO(dt)}`] = [...types];
+        }
+      };
+
+      addSampleRange('emp-1', y, CURRENT_MONTH, 2, 6, ['F']);
+      addSampleRange('emp-1', y, CURRENT_MONTH, 9, 13, ['F']);
+      addSampleRange('emp-1', y, CURRENT_MONTH, 16, 20, ['S']);
+
+      addSampleRange('emp-2', y, CURRENT_MONTH, 2, 6, ['S']);
+      addSampleRange('emp-2', y, CURRENT_MONTH, 9, 13, ['U']);
+      addSampleRange('emp-2', y, CURRENT_MONTH, 23, 27, ['F']);
+
+      addSampleRange('emp-3', y, CURRENT_MONTH, 2, 6, ['F']);
+      addSampleRange('emp-3', y, CURRENT_MONTH, 11, 12, ['K']);
+      addSampleRange('emp-3', y, CURRENT_MONTH, 23, 27, ['S']);
+
+      addSampleRange('emp-4', y, CURRENT_MONTH, 2, 6, ['S']);
+      addSampleRange('emp-4', y, CURRENT_MONTH, 16, 20, ['F']);
+      addSampleRange('emp-4', nextMYear, (CURRENT_MONTH + 1) % 12, 4, 11, ['U']);
+
+      addSampleRange('emp-5', y, CURRENT_MONTH, 4, 8, ['F']);
+      addSampleRange('emp-5', y, CURRENT_MONTH, 18, 22, ['U']);
+
+      addSampleRange('emp-6', y, CURRENT_MONTH, 2, 13, ['F']);
+      addSampleRange('emp-6', y, CURRENT_MONTH, 25, 28, ['U']);
+
+      return {
+        companyLogo: null,
+        adminPassword: 'admin123',
+        serverSafePath: 'K:\\Dateien\\Planer\\Safes',
+        defaultFederalState: 'SN',
+        lastSavedAt: null,
+        lastLoadedFile: null,
+        categories: getDefaultCategories(),
+        departments: depts,
+        employees: emps,
+        events: events
+      };
+    }
+
+    function loadState() {
+      try {
+        const savedPrefState = localStorage.getItem(STATE_PREF_KEY);
+        if (savedPrefState && GERMAN_FEDERAL_STATES.some(s => s.code === savedPrefState)) {
+          selectedFederalState = savedPrefState;
+        }
+
+        const raw = localStorage.getItem(STORAGE_KEY) ||
+                    localStorage.getItem('teamplaner_pro_data_v2') ||
+                    localStorage.getItem('teamplaner_pro_data_v1');
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.departments) && Array.isArray(parsed.employees)) {
+            appState = {
+              companyLogo: parsed.companyLogo || null,
+              adminPassword: parsed.adminPassword || 'admin123',
+              serverSafePath: parsed.serverSafePath || 'K:\\Dateien\\Planer\\Safes',
+              defaultFederalState: parsed.defaultFederalState || 'SN',
+              lastSavedAt: parsed.lastSavedAt || null,
+              lastLoadedFile: parsed.lastLoadedFile || null,
+              categories: (Array.isArray(parsed.categories) && parsed.categories.length > 0)
+                ? parsed.categories
+                : getDefaultCategories(),
+              departments: parsed.departments,
+              employees: parsed.employees,
+              events: parsed.events || {}
+            };
+            if (!savedPrefState && appState.defaultFederalState) {
+              selectedFederalState = appState.defaultFederalState;
+            }
+            return;
+          }
+        }
+      } catch (e) {
+        console.error('Fehler beim Laden aus localStorage:', e);
+      }
+      appState = getDefaultSeedData();
+      saveState();
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      } catch (e) {
+        showToast('Speicherlimit im Browser erreicht.', true);
+      }
+    }
+
+    // =========================================================================
+    // KATEGORIEN-HILFSFUNKTIONEN & FARBKONTRAST
+    // =========================================================================
+    function getCategoryById(catId) {
+      return appState.categories.find(c => c.id === catId) || null;
+    }
+
+    function getContrastTextColor(hexColor) {
+      if (!hexColor || !hexColor.startsWith('#') || hexColor.length < 7) return '#ffffff';
+      const r = parseInt(hexColor.slice(1, 3), 16);
+      const g = parseInt(hexColor.slice(3, 5), 16);
+      const b = parseInt(hexColor.slice(5, 7), 16);
+      const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+      return luminance > 0.65 ? '#0f172a' : '#ffffff';
+    }
+
+    function renderDynamicLegends() {
+      // 1. Monatsübersicht Legende
+      const monthlyLegend = document.getElementById('monthly-dynamic-legend');
+      if (monthlyLegend) {
+        let html = '<span class="font-semibold text-slate-500 mr-1">Legende:</span>';
+        appState.categories.forEach(cat => {
+          const txtColor = getContrastTextColor(cat.color);
+          html += `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg font-semibold shadow-2xs" style="background-color:${cat.color};color:${txtColor};">
+                    <span>${escapeHTML(cat.code)}</span> <span class="font-normal">${escapeHTML(cat.label)}</span>
+                  </span>`;
+        });
+        html += `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-amber-100 text-amber-800 border border-amber-300 font-semibold">
+                  <span>🎂</span> <span class="font-normal">Geburtstag</span>
+                </span>`;
+        html += `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg holiday-cell-bg text-rose-800 border border-rose-300 font-medium">
+                  <span class="w-2.5 h-2.5 rounded-xs bg-rose-500 inline-block"></span> Feiertag (${selectedFederalState})
+                </span>`;
+        html += `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-200/80 text-slate-600 font-medium">
+                  <span class="w-2.5 h-2.5 rounded-xs bg-slate-400 inline-block"></span> Wochenende
+                </span>`;
+        monthlyLegend.innerHTML = html;
+      }
+
+      // 2. Gesamt-Urlaubsübersicht Legende (nur Kategorien mit showInVacationOverview === true)
+      const vacLegend = document.getElementById('vac-dynamic-legend');
+      if (vacLegend) {
+        const vacCats = appState.categories.filter(c => c.showInVacationOverview);
+        let vHtml = '';
+        vacCats.forEach(cat => {
+          vHtml += `<span class="inline-flex items-center gap-1.5 font-medium text-slate-700">
+                      <span class="w-3.5 h-3.5 rounded-xs inline-flex items-center justify-center text-[9px] font-bold" style="background-color:${cat.color};color:${getContrastTextColor(cat.color)};">${escapeHTML(cat.code)}</span>
+                      <span>${escapeHTML(cat.label)}</span>
+                    </span>`;
+        });
+        vHtml += `<span class="inline-flex items-center gap-1"><span>🎂</span> Geburtstag</span>`;
+        vHtml += `<span class="inline-flex items-center gap-1"><span class="w-3 h-3 rounded-xs holiday-cell-bg border border-rose-300 inline-block"></span> Feiertag</span>`;
+        vHtml += `<span class="inline-flex items-center gap-1"><span class="w-3 h-3 rounded-xs bg-slate-200 inline-block"></span> Wochenende</span>`;
+        vacLegend.innerHTML = vHtml;
+      }
+    }
+
+    // =========================================================================
+    // ROLLEN- & BERECHTIGUNGSSTEUERUNG (ADMIN VS. BENUTZER)
+    // =========================================================================
+    function applyRolePermissions() {
+      const navMaster = document.getElementById('nav-master-data');
+      const roleUserBadge = document.getElementById('role-badge-user');
+      const roleAdminBadge = document.getElementById('role-badge-admin');
+      const loginBtn = document.getElementById('admin-login-btn');
+      const logoutBtn = document.getElementById('admin-logout-btn');
+      const saveSafeBtn = document.getElementById('admin-save-safe-btn');
+      const adminSettingsWrap = document.getElementById('admin-settings-wrapper');
+      const logoLabel = document.getElementById('logo-upload-label');
+      const logoInput = document.getElementById('logo-upload-input');
+      const logoHint = document.getElementById('logo-upload-hint');
+      const monthlyHint = document.getElementById('monthly-role-hint');
+      const empYearHint = document.getElementById('emp-year-edit-hint');
+
+      if (isAdmin) {
+        navMaster.classList.remove('hidden');
+        roleUserBadge.classList.add('hidden');
+        roleAdminBadge.classList.remove('hidden');
+        loginBtn.classList.add('hidden');
+        logoutBtn.classList.remove('hidden');
+        saveSafeBtn.classList.remove('hidden');
+        adminSettingsWrap.classList.remove('hidden');
+
+        logoLabel.classList.add('cursor-pointer', 'hover:border-blue-500', 'hover:bg-blue-50/40');
+        logoInput.disabled = false;
+        logoHint.textContent = 'Klicken zum Ändern';
+
+        monthlyHint.innerHTML = '<i class="fa-solid fa-pen-to-square text-blue-600 mr-1"></i> <strong>Admin-Modus aktiv:</strong> Klicken Sie auf eine Tageszelle, um Einträge vorzunehmen.';
+        empYearHint.textContent = 'Admin-Modus: Klick auf einen Tag ermöglicht direkte Bearbeitung';
+      } else {
+        navMaster.classList.add('hidden');
+        if (currentTab === 'master-data') {
+          switchTab('monthly');
+        }
+        roleUserBadge.classList.remove('hidden');
+        roleAdminBadge.classList.add('hidden');
+        loginBtn.classList.remove('hidden');
+        logoutBtn.classList.add('hidden');
+        saveSafeBtn.classList.add('hidden');
+        adminSettingsWrap.classList.add('hidden');
+
+        logoLabel.classList.remove('cursor-pointer', 'hover:border-blue-500', 'hover:bg-blue-50/40');
+        logoInput.disabled = true;
+        logoHint.textContent = 'Firmenlogo';
+
+        monthlyHint.innerHTML = '<i class="fa-solid fa-eye text-slate-400 mr-1"></i> Leseansicht aktiv. Für Änderungen bitte über <strong>Admin-Login</strong> anmelden.';
+        empYearHint.textContent = 'Leseansicht (nur aktive Mitarbeiter werden gelistet)';
+      }
+
+      updateLogoDisplay();
+      updateStatusLine();
+    }
+
+    function openAdminLoginModal() {
+      document.getElementById('admin-password-input').value = '';
+      document.getElementById('admin-login-error').classList.add('hidden');
+      document.getElementById('admin-login-modal').classList.remove('hidden');
+      setTimeout(() => document.getElementById('admin-password-input').focus(), 60);
+    }
+
+    function closeAdminLoginModal() {
+      document.getElementById('admin-login-modal').classList.add('hidden');
+    }
+
+    function submitAdminLogin(e) {
+      e.preventDefault();
+      const entered = document.getElementById('admin-password-input').value;
+      const expected = appState.adminPassword || 'admin123';
+      if (entered === expected) {
+        isAdmin = true;
+        closeAdminLoginModal();
+        applyRolePermissions();
+        refreshAllViews();
+        showToast('Admin-Modus erfolgreich aktiviert.');
+      } else {
+        document.getElementById('admin-login-error').classList.remove('hidden');
+      }
+    }
+
+    function logoutAdmin() {
+      isAdmin = false;
+      applyRolePermissions();
+      refreshAllViews();
+      showToast('Abgemeldet. Benutzer-Leseansicht aktiv.');
+    }
+
+    function openAdminSettingsModal() {
+      if (!isAdmin) return;
+      toggleBackupMenu();
+      document.getElementById('settings-server-path').value = appState.serverSafePath || 'K:\\Dateien\\Planer\\Safes';
+      document.getElementById('settings-new-password').value = '';
+      const badge = document.getElementById('settings-dir-handle-badge');
+      if (safesDirectoryHandle) {
+        badge.textContent = `Verknüpft: ${safesDirectoryHandle.name}`;
+        badge.className = 'text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 border border-emerald-300';
+      } else {
+        badge.textContent = 'Nicht verknüpft';
+        badge.className = 'text-[10px] font-bold px-2 py-0.5 rounded bg-white text-slate-600 border border-slate-200';
+      }
+      document.getElementById('admin-settings-modal').classList.remove('hidden');
+    }
+
+    function closeAdminSettingsModal() {
+      document.getElementById('admin-settings-modal').classList.add('hidden');
+    }
+
+    function saveAdminSettings(e) {
+      e.preventDefault();
+      if (!isAdmin) return;
+      const newPath = document.getElementById('settings-server-path').value.trim();
+      const newPw = document.getElementById('settings-new-password').value.trim();
+
+      if (newPath) appState.serverSafePath = newPath;
+      if (newPw) appState.adminPassword = newPw;
+
+      saveState();
+      closeAdminSettingsModal();
+      showToast('Admin-Einstellungen gespeichert.');
+    }
+
+    // =========================================================================
+    // SAFES-ORDNER SYNCHRONISATION & ZEITSTEMPEL-SPEICHERUNG
+    // =========================================================================
+    function generateTimestampFilename() {
+      const now = new Date();
+      const yyyy = now.getFullYear();
+      const mm = String(now.getMonth() + 1).padStart(2, '0');
+      const dd = String(now.getDate()).padStart(2, '0');
+      const hh = String(now.getHours()).padStart(2, '0');
+      const min = String(now.getMinutes()).padStart(2, '0');
+      const ss = String(now.getSeconds()).padStart(2, '0');
+      return `Planer_Safe_${yyyy}-${mm}-${dd}_${hh}-${min}-${ss}.json`;
+    }
+
+    async function linkSafesDirectory() {
+      if (!('showDirectoryPicker' in window)) {
+        showToast('Ihr Browser unterstützt keinen direkten Ordnerzugriff. Es wird automatisch der Datei-Dialog verwendet.', true);
+        return false;
+      }
+      try {
+        safesDirectoryHandle = await window.showDirectoryPicker({ mode: isAdmin ? 'readwrite' : 'read' });
+        const badge = document.getElementById('settings-dir-handle-badge');
+        if (badge) {
+          badge.textContent = `Verknüpft: ${safesDirectoryHandle.name}`;
+          badge.className = 'text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 border border-emerald-300';
+        }
+        const statusEl = document.getElementById('linked-folder-status');
+        if (statusEl) statusEl.textContent = `Ordner: ${safesDirectoryHandle.name}`;
+        return true;
+      } catch (err) {
+        return false;
+      }
+    }
+
+    async function saveSafeWithTimestamp() {
+      if (!isAdmin) {
+        showToast('Nur der Administrator darf Sicherungsdateien speichern.', true);
+        return;
+      }
+
+      const filename = generateTimestampFilename();
+      const nowIso = new Date().toISOString();
+      appState.lastSavedAt = nowIso;
+      appState.lastLoadedFile = filename;
+      appState.defaultFederalState = selectedFederalState;
+      saveState();
+      updateStatusLine();
+
+      const jsonContent = JSON.stringify(appState, null, 2);
+
+      if ('showDirectoryPicker' in window) {
+        try {
+          if (!safesDirectoryHandle) {
+            const linked = await linkSafesDirectory();
+            if (!linked) {
+              fallbackDownloadSafe(filename, jsonContent);
+              return;
+            }
+          }
+          const fileHandle = await safesDirectoryHandle.getFileHandle(filename, { create: true });
+          const writable = await fileHandle.createWritable();
+          await writable.write(jsonContent);
+          await writable.close();
+          showToast(`Gespeichert im Ordner "${safesDirectoryHandle.name}": ${filename}`);
+          return;
+        } catch (err) {
+          console.warn('Direktspeicherung fehlgeschlagen, nutze Download-Fallback:', err);
+        }
+      }
+
+      fallbackDownloadSafe(filename, jsonContent);
+    }
+
+    function fallbackDownloadSafe(filename, jsonContent) {
+      const blob = new Blob([jsonContent], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast(`Datei "${filename}" erstellt. Bitte in "${appState.serverSafePath}" ablegen.`);
+    }
+
+    function openSyncModal() {
+      document.getElementById('sync-server-path-display').textContent = appState.serverSafePath || 'K:\\Dateien\\Planer\\Safes';
+      const standEl = document.getElementById('sync-current-stand');
+      standEl.textContent = appState.lastLoadedFile
+        ? `Aktuell geladen: ${appState.lastLoadedFile}`
+        : 'Aktuell geladen: Lokaler Zwischenspeicher';
+
+      if (!('showDirectoryPicker' in window)) {
+        document.getElementById('fsa-sync-box').classList.add('hidden');
+      }
+      document.getElementById('sync-modal').classList.remove('hidden');
+    }
+
+    function closeSyncModal() {
+      document.getElementById('sync-modal').classList.add('hidden');
+    }
+
+    function copyServerPath() {
+      const pathText = appState.serverSafePath || 'K:\\Dateien\\Planer\\Safes';
+      const tempInput = document.createElement('input');
+      tempInput.value = pathText;
+      document.body.appendChild(tempInput);
+      tempInput.select();
+      document.execCommand('copy');
+      document.body.removeChild(tempInput);
+      showToast(`Pfad kopiert: ${pathText}`);
+    }
+
+    async function syncLatestFromDirectoryPicker() {
+      try {
+        if (!safesDirectoryHandle) {
+          const ok = await linkSafesDirectory();
+          if (!ok) return;
+        }
+
+        const jsonFiles = [];
+        for await (const entry of safesDirectoryHandle.values()) {
+          if (entry.kind === 'file' && entry.name.toLowerCase().endsWith('.json')) {
+            const file = await entry.getFile();
+            jsonFiles.push(file);
+          }
+        }
+
+        if (jsonFiles.length === 0) {
+          showToast('Keine JSON-Sicherungsdateien im gewählten Ordner gefunden.', true);
+          return;
+        }
+
+        await loadNewestFileFromList(jsonFiles);
+      } catch (err) {
+        showToast('Ordner konnte nicht gelesen werden.', true);
+      }
+    }
+
+    function handleMultiSafeFileImport(event) {
+      const files = Array.from(event.target.files || []).filter(f => f.name.toLowerCase().endsWith('.json'));
+      if (files.length === 0) return;
+      loadNewestFileFromList(files);
+      event.target.value = '';
+    }
+
+    async function loadNewestFileFromList(files) {
+      files.sort((a, b) => {
+        const tsA = extractTimestampScore(a.name, a.lastModified);
+        const tsB = extractTimestampScore(b.name, b.lastModified);
+        return tsB - tsA;
+      });
+
+      const newestFile = files[0];
+      const text = await newestFile.text();
+      try {
+        const parsed = JSON.parse(text);
+        if (parsed && Array.isArray(parsed.departments) && Array.isArray(parsed.employees)) {
+          appState = {
+            companyLogo: parsed.companyLogo || null,
+            adminPassword: parsed.adminPassword || appState.adminPassword || 'admin123',
+            serverSafePath: parsed.serverSafePath || appState.serverSafePath || 'K:\\Dateien\\Planer\\Safes',
+            defaultFederalState: parsed.defaultFederalState || appState.defaultFederalState || 'SN',
+            lastSavedAt: parsed.lastSavedAt || new Date(newestFile.lastModified).toISOString(),
+            lastLoadedFile: newestFile.name,
+            categories: (Array.isArray(parsed.categories) && parsed.categories.length > 0)
+              ? parsed.categories
+              : getDefaultCategories(),
+            departments: parsed.departments,
+            employees: parsed.employees,
+            events: parsed.events || {}
+          };
+
+          if (!localStorage.getItem(STATE_PREF_KEY) && appState.defaultFederalState) {
+            selectedFederalState = appState.defaultFederalState;
+            document.getElementById('federal-state-select').value = selectedFederalState;
+          }
+
+          vacSelectedDepts = new Set(appState.departments.map(d => d.id));
+          saveState();
+          closeSyncModal();
+          refreshAllViews();
+          updateStatusLine();
+          showToast(`Aktuellster Stand geladen: ${newestFile.name}`);
+        } else {
+          showToast('Die gewählte Datei enthält keine gültigen Planer-Daten.', true);
+        }
+      } catch (e) {
+        showToast('Fehler beim Verarbeiten der Sicherungsdatei.', true);
+      }
+    }
+
+    function extractTimestampScore(filename, fallbackModified) {
+      const match = filename.match(/(\d{4})-(\d{2})-(\d{2})_(\d{2})-(\d{2})-(\d{2})/);
+      if (match) {
+        const dt = new Date(
+          parseInt(match[1], 10),
+          parseInt(match[2], 10) - 1,
+          parseInt(match[3], 10),
+          parseInt(match[4], 10),
+          parseInt(match[5], 10),
+          parseInt(match[6], 10)
+        );
+        return dt.getTime();
+      }
+      return fallbackModified || 0;
+    }
+
+    function updateStatusLine() {
+      const el = document.getElementById('last-loaded-info');
+      if (appState.lastLoadedFile) {
+        el.textContent = `Datenstand: ${appState.lastLoadedFile}`;
+      } else if (appState.lastSavedAt) {
+        const dt = new Date(appState.lastSavedAt);
+        el.textContent = `Letzte Speicherung: ${dt.toLocaleDateString('de-DE')} ${dt.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })}`;
+      } else {
+        el.textContent = 'Personal-, Schicht-, Urlaubs- & Geburtstagsübersicht';
+      }
+    }
+
+    // =========================================================================
+    // HILFSFUNKTIONEN DATUM, SORTIERUNG & FORMATIERUNG
+    // =========================================================================
+    function formatDateISO(dateObj) {
+      const y = dateObj.getFullYear();
+      const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+      const d = String(dateObj.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function formatDateGerman(isoStr) {
+      if (!isoStr) return '—';
+      const [y, m, d] = isoStr.split('-');
+      return `${d}.${m}.${y}`;
+    }
+
+    function isBirthdayOnDate(emp, monthIdx, day) {
+      if (!emp.birthday) return false;
+      const parts = emp.birthday.split('-');
+      if (parts.length !== 3) return false;
+      const bMonth = parseInt(parts[1], 10) - 1;
+      const bDay = parseInt(parts[2], 10);
+      return bMonth === monthIdx && bDay === day;
+    }
+
+    function getDepartmentById(deptId) {
+      return appState.departments.find(d => d.id === deptId) || { id: '', name: 'Ohne Abteilung', color: '#64748b' };
+    }
+
+    function getActiveEmployees() {
+      return appState.employees.filter(e => e.active);
+    }
+
+    function sortEmployeeList(list, sortMode) {
+      return [...list].sort((a, b) => {
+        const deptA = getDepartmentById(a.deptId).name;
+        const deptB = getDepartmentById(b.deptId).name;
+        if (sortMode === 'NAME_ASC') return a.name.localeCompare(b.name, 'de');
+        if (sortMode === 'NAME_DESC') return b.name.localeCompare(a.name, 'de');
+        if (sortMode === 'DEPT_DESC') {
+          if (deptA !== deptB) return deptB.localeCompare(deptA, 'de');
+          return a.name.localeCompare(b.name, 'de');
+        }
+        if (deptA !== deptB) return deptA.localeCompare(deptB, 'de');
+        return a.name.localeCompare(b.name, 'de');
+      });
+    }
+
+    // =========================================================================
+    // NAVIGATION & INITIALES SETUP DER DROPDOWNS
+    // =========================================================================
+    function initDropdowns() {
+      // Bundesländer Dropdown befüllen
+      const stateSelect = document.getElementById('federal-state-select');
+      stateSelect.innerHTML = GERMAN_FEDERAL_STATES.map(st =>
+        `<option value="${st.code}" ${st.code === selectedFederalState ? 'selected' : ''}>${st.name}</option>`
+      ).join('');
+
+      const monthSelect = document.getElementById('month-select');
+      monthSelect.innerHTML = MONTH_NAMES.map((name, idx) =>
+        `<option value="${idx}" ${idx === CURRENT_MONTH ? 'selected' : ''}>${name}</option>`
+      ).join('');
+
+      const years = [];
+      for (let y = CURRENT_YEAR - 3; y <= CURRENT_YEAR + 5; y++) {
+        years.push(y);
+      }
+      const yearOptionsHTML = years.map(y =>
+        `<option value="${y}" ${y === CURRENT_YEAR ? 'selected' : ''}>${y}</option>`
+      ).join('');
+
+      document.getElementById('year-select').innerHTML = yearOptionsHTML;
+      document.getElementById('emp-year-select-year').innerHTML = yearOptionsHTML;
+      document.getElementById('vac-year-select').innerHTML = yearOptionsHTML;
+
+      document.getElementById('vac-month-jump-btns').innerHTML = MONTH_SHORT.map((m, idx) =>
+        `<button onclick="scrollVacToMonth(${idx})" class="px-2 py-1 rounded-md bg-slate-100 hover:bg-blue-100 hover:text-blue-700 text-[11px] font-semibold text-slate-600 transition">${m}</button>`
+      ).join('');
+
+      vacSelectedDepts = new Set(appState.departments.map(d => d.id));
+    }
+
+    function switchTab(tabName) {
+      if (tabName === 'master-data' && !isAdmin) {
+        showToast('Zugriff verweigert: Nur für Administratoren.', true);
+        tabName = 'monthly';
+      }
+
+      currentTab = tabName;
+      const views = ['monthly', 'employee-year', 'vacation-year', 'master-data'];
+      views.forEach(v => {
+        const el = document.getElementById(`view-${v}`);
+        const btn = document.getElementById(`nav-${v}`);
+        if (v === tabName) {
+          el.classList.remove('hidden');
+          btn.classList.add('bg-white', 'text-blue-700', 'shadow-sm');
+          btn.classList.remove('text-slate-600', 'hover:text-slate-900', 'hover:bg-white/60');
+        } else {
+          el.classList.add('hidden');
+          btn.classList.remove('bg-white', 'text-blue-700', 'shadow-sm');
+          btn.classList.add('text-slate-600', 'hover:text-slate-900', 'hover:bg-white/60');
+        }
+      });
+
+      refreshAllViews();
+    }
+
+    function refreshAllViews() {
+      updateLogoDisplay();
+      syncDepartmentFilters();
+      renderDynamicLegends();
+      if (currentTab === 'monthly') renderMonthlyView();
+      if (currentTab === 'employee-year') renderEmployeeYearView();
+      if (currentTab === 'vacation-year') renderVacationYearView();
+      if (currentTab === 'master-data' && isAdmin) renderMasterDataView();
+    }
+
+    function syncDepartmentFilters() {
+      const mDeptSelect = document.getElementById('monthly-dept-filter');
+      const prevVal = mDeptSelect.value;
+      mDeptSelect.innerHTML = `<option value="ALL">Alle Abteilungen</option>` +
+        appState.departments.map(d => `<option value="${d.id}">${escapeHTML(d.name)}</option>`).join('');
+      if ([...mDeptSelect.options].some(o => o.value === prevVal)) {
+        mDeptSelect.value = prevVal;
+      }
+    }
+
+    // =========================================================================
+    // SEITE 1: MONATSÜBERSICHT RENDERN
+    // =========================================================================
+    function changeMonth(delta) {
+      const mSel = document.getElementById('month-select');
+      const ySel = document.getElementById('year-select');
+      let m = parseInt(mSel.value, 10) + delta;
+      let y = parseInt(ySel.value, 10);
+
+      if (m < 0) {
+        m = 11;
+        y -= 1;
+      } else if (m > 11) {
+        m = 0;
+        y += 1;
+      }
+
+      if ([...ySel.options].some(o => parseInt(o.value, 10) === y)) {
+        ySel.value = y;
+        mSel.value = m;
+        renderMonthlyView();
+      }
+    }
+
+    function jumpToToday() {
+      document.getElementById('month-select').value = CURRENT_MONTH;
+      document.getElementById('year-select').value = CURRENT_YEAR;
+      renderMonthlyView();
+    }
+
+    function getFilteredSortedMonthlyEmployees() {
+      const deptFilter = document.getElementById('monthly-dept-filter').value;
+      const sortMode = document.getElementById('monthly-sort-select').value;
+      let activeEmps = getActiveEmployees();
+      if (deptFilter !== 'ALL') {
+        activeEmps = activeEmps.filter(e => e.deptId === deptFilter);
+      }
+      return sortEmployeeList(activeEmps, sortMode);
+    }
+
+    function renderMonthlyView() {
+      const month = parseInt(document.getElementById('month-select').value, 10);
+      const year = parseInt(document.getElementById('year-select').value, 10);
+      const daysInMonth = new Date(year, month + 1, 0).getDate();
+      const activeEmps = getFilteredSortedMonthlyEmployees();
+
+      document.getElementById('monthly-active-count').textContent =
+        `Angezeigt: ${activeEmps.length} aktive Mitarbeiter`;
+
+      // Feiertage dieses Monats für Infozeile sammeln
+      const monthHolidays = [];
+      for (let d = 1; d <= daysInMonth; d++) {
+        const hName = getHolidayName(new Date(year, month, d));
+        if (hName) monthHolidays.push(`${d}.${month + 1}. ${hName}`);
+      }
+      const holSummaryEl = document.getElementById('monthly-holidays-summary');
+      holSummaryEl.innerHTML = monthHolidays.length > 0
+        ? `<i class="fa-solid fa-landmark-flag mr-1"></i>Feiertage (${selectedFederalState}): ${monthHolidays.join(' • ')}`
+        : '';
+
+      const table = document.getElementById('monthly-calendar-table');
+      let html = '<thead>';
+
+      html += '<tr class="bg-slate-100 border-b border-slate-200 text-xs">';
+      html += `<th class="sticky-header-corner bg-slate-100 text-left py-3 px-4 font-bold text-slate-700 min-w-[220px] border-r border-slate-200 shadow-[2px_0_5px_-2px_rgba(0,0,0,0.06)]">
+                Mitarbeiter / Abteilung
+              </th>`;
+
+      for (let d = 1; d <= daysInMonth; d++) {
+        const dateObj = new Date(year, month, d);
+        const dow = dateObj.getDay();
+        const isWeekend = (dow === 0 || dow === 6);
+        const holidayName = getHolidayName(dateObj);
+        const isToday = (year === CURRENT_YEAR && month === CURRENT_MONTH && d === TODAY.getDate());
+
+        let thBg = 'bg-slate-100 text-slate-700';
+        if (isToday) thBg = 'bg-blue-600 text-white';
+        else if (holidayName) thBg = 'bg-rose-100 text-rose-900 border-b-2 border-b-rose-400';
+        else if (isWeekend) thBg = 'bg-slate-200/90 text-slate-600';
+
+        html += `<th title="${holidayName ? `Feiertag (${selectedFederalState}): ${holidayName}` : ''}"
+                  class="py-2 px-1 text-center min-w-[44px] border-r border-slate-200/80 ${thBg}">
+                  <div class="text-[10px] font-medium uppercase opacity-80">${WEEKDAY_SHORT[dow]}</div>
+                  <div class="text-xs font-bold">${d}</div>
+                </th>`;
+      }
+      html += '</tr></thead><tbody>';
+
+      if (activeEmps.length === 0) {
+        html += `<tr><td colspan="${daysInMonth + 1}" class="py-12 text-center text-slate-500">
+                  Keine aktiven Mitarbeiter für diese Auswahl gefunden.
+                 </td></tr>`;
+      } else {
+        activeEmps.forEach(emp => {
+          const dept = getDepartmentById(emp.deptId);
+          html += `<tr class="border-b border-slate-200/80 hover:bg-blue-50/20 transition-colors group">`;
+          
+          html += `<td class="sticky-col bg-white group-hover:bg-slate-50 py-2.5 px-4 border-r border-slate-200 shadow-[2px_0_5px_-2px_rgba(0,0,0,0.06)]">
+                    <div class="flex items-center justify-between gap-2">
+                      <span class="font-semibold text-slate-800 text-xs sm:text-sm truncate">${escapeHTML(emp.name)}</span>
+                    </div>
+                    <div class="mt-0.5 flex items-center gap-1.5">
+                      <span class="w-2 h-2 rounded-full inline-block" style="background-color: ${dept.color}"></span>
+                      <span class="text-[11px] text-slate-500 font-medium">${escapeHTML(dept.name)}</span>
+                    </div>
+                  </td>`;
+
+          for (let d = 1; d <= daysInMonth; d++) {
+            const dateObj = new Date(year, month, d);
+            const dateStr = formatDateISO(dateObj);
+            const dow = dateObj.getDay();
+            const isWeekend = (dow === 0 || dow === 6);
+            const holidayName = getHolidayName(dateObj);
+            const isToday = (year === CURRENT_YEAR && month === CURRENT_MONTH && d === TODAY.getDate());
+
+            const key = `${emp.id}_${dateStr}`;
+            const dayEvents = appState.events[key] || [];
+            const hasBday = isBirthdayOnDate(emp, month, d);
+
+            let cellBg = isWeekend ? 'bg-slate-200/55' : 'bg-white';
+            if (holidayName) cellBg = 'holiday-cell-bg';
+            else if (isToday && !isWeekend) cellBg = 'bg-blue-50/40';
+            if (hasBday && !holidayName) cellBg = isWeekend ? 'bg-amber-100/70' : 'bg-amber-50/80';
+
+            const interactiveClass = isAdmin
+              ? 'cursor-pointer hover:ring-2 hover:ring-inset hover:ring-blue-400'
+              : 'cursor-default';
+
+            html += `<td ${isAdmin ? `onclick="openEventModal('${emp.id}', '${dateStr}')"` : ''}
+                      title="${buildCellTooltip(emp, dateStr, dayEvents, hasBday, holidayName)}"
+                      class="p-1 text-center align-middle border-r border-slate-200/70 transition relative h-12 ${interactiveClass} ${cellBg}">
+                      ${renderCellContent(dayEvents, hasBday)}
+                    </td>`;
+          }
+
+          html += `</tr>`;
+        });
+      }
+
+      html += '</tbody>';
+      table.innerHTML = html;
+    }
+
+    function renderCellContent(events, hasBday) {
+      const validCats = events.map(id => getCategoryById(id)).filter(Boolean);
+      if (validCats.length === 0 && !hasBday) return '';
+
+      let badgesHTML = '<div class="flex flex-wrap items-center justify-center gap-0.5 leading-none">';
+
+      validCats.forEach(cat => {
+        const txtColor = getContrastTextColor(cat.color);
+        const sizeClass = (validCats.length + (hasBday ? 1 : 0)) > 1
+          ? 'text-[10px] px-1 py-0.5 min-w-[17px]'
+          : 'text-[11px] px-1.5 py-1 min-w-[22px]';
+        badgesHTML += `<span style="background-color:${cat.color};color:${txtColor};" class="${sizeClass} rounded font-bold shadow-2xs inline-flex items-center justify-center">${escapeHTML(cat.code)}</span>`;
+      });
+
+      if (hasBday) {
+        const sizeClass = validCats.length > 0 ? 'text-[11px]' : 'text-sm';
+        badgesHTML += `<span class="${sizeClass} inline-flex items-center justify-center" title="Geburtstag">🎂</span>`;
+      }
+
+      badgesHTML += '</div>';
+      return badgesHTML;
+    }
+
+    function buildCellTooltip(emp, dateStr, events, hasBday, holidayName = null) {
+      const list = events.map(id => {
+        const c = getCategoryById(id);
+        return c ? `${c.label} (${c.code})` : id;
+      });
+      if (hasBday) list.push('🎂 Geburtstag');
+      if (holidayName) list.unshift(`🏛️ Feiertag: ${holidayName}`);
+      const fallback = isAdmin ? 'Kein Eintrag (klicken zum Bearbeiten)' : 'Kein Eintrag';
+      const statusText = list.length > 0 ? list.join(' | ') : fallback;
+      return `${emp.name} (${formatDateGerman(dateStr)}): ${statusText}`;
+    }
+
+    // =========================================================================
+    // SEITE 2: MITARBEITER-JAHRESÜBERSICHT (NUR AKTIVE MITARBEITER)
+    // =========================================================================
+    function renderEmployeeYearView() {
+      const personSelect = document.getElementById('emp-year-select-person');
+      const prevPersonId = personSelect.value;
+
+      // Ausschließlich AKTIVE Mitarbeiter anzeigen
+      const activeEmps = getActiveEmployees().sort((a, b) => a.name.localeCompare(b.name, 'de'));
+
+      if (activeEmps.length === 0) {
+        personSelect.innerHTML = `<option value="">Keine aktiven Mitarbeiter vorhanden</option>`;
+        document.getElementById('emp-year-table').innerHTML = '';
+        return;
+      }
+
+      personSelect.innerHTML = activeEmps.map(e => {
+        const dept = getDepartmentById(e.deptId);
+        return `<option value="${e.id}">${escapeHTML(e.name)} (${escapeHTML(dept.name)})</option>`;
+      }).join('');
+
+      if (prevPersonId && activeEmps.some(e => e.id === prevPersonId)) {
+        personSelect.value = prevPersonId;
+      } else {
+        personSelect.value = activeEmps[0].id;
+      }
+
+      const selectedEmpId = personSelect.value;
+      const year = parseInt(document.getElementById('emp-year-select-year').value, 10);
+      const emp = activeEmps.find(e => e.id === selectedEmpId);
+      if (!emp) return;
+
+      const dept = getDepartmentById(emp.deptId);
+      document.getElementById('emp-year-heading').textContent = `Jahresübersicht ${year} – ${emp.name} (Feiertage: ${getFederalStateName(selectedFederalState)})`;
+
+      document.getElementById('emp-year-profile-badges').innerHTML = `
+        <span class="px-2.5 py-1 rounded-lg text-xs font-semibold text-white" style="background-color: ${dept.color}">
+          ${escapeHTML(dept.name)}
+        </span>
+        <span class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-emerald-100 text-emerald-800">
+          ● Aktiv
+        </span>
+        <span class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-amber-100 text-amber-800">
+          🎂 ${formatDateGerman(emp.birthday)}
+        </span>
+      `;
+
+      // Zähler für alle definierten Kategorien im gewählten Jahr
+      const counts = {};
+      appState.categories.forEach(c => counts[c.id] = 0);
+
+      for (let m = 0; m < 12; m++) {
+        const days = new Date(year, m + 1, 0).getDate();
+        for (let d = 1; d <= days; d++) {
+          const key = `${emp.id}_${formatDateISO(new Date(year, m, d))}`;
+          const evs = appState.events[key] || [];
+          evs.forEach(catId => {
+            if (counts[catId] !== undefined) counts[catId]++;
+          });
+        }
+      }
+
+      document.getElementById('emp-year-stats').innerHTML = appState.categories.map(cat => {
+        const val = counts[cat.id] || 0;
+        const extraQuota = cat.countsAsVacation
+          ? ` <span class="text-xs font-normal text-slate-500">/ ${emp.vacationQuota || 30} Anspruch</span>`
+          : '';
+        return `
+          <div class="px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200/80 flex items-center justify-between">
+            <div>
+              <div class="text-[11px] font-semibold text-slate-600">${escapeHTML(cat.label)}</div>
+              <div class="text-lg font-bold text-slate-900">${val}${extraQuota}</div>
+            </div>
+            <span class="w-7 h-7 rounded-lg font-bold text-xs flex items-center justify-center shadow-2xs"
+              style="background-color:${cat.color};color:${getContrastTextColor(cat.color)};">
+              ${escapeHTML(cat.code)}
+            </span>
+          </div>
+        `;
+      }).join('');
+
+      const table = document.getElementById('emp-year-table');
+      let html = '<thead><tr class="bg-slate-100 border-b border-slate-200">';
+      html += '<th class="sticky-header-corner bg-slate-100 py-2.5 px-4 text-left font-bold text-slate-700 min-w-[130px] border-r border-slate-200">Monat</th>';
+      for (let d = 1; d <= 31; d++) {
+        html += `<th class="py-2 px-1 text-center min-w-[36px] font-bold text-slate-600 border-r border-slate-200/70">${d}</th>`;
+      }
+      html += '</tr></thead><tbody>';
+
+      for (let m = 0; m < 12; m++) {
+        const daysInMonth = new Date(year, m + 1, 0).getDate();
+        html += `<tr class="border-b border-slate-200/80">`;
+        html += `<td class="sticky-col bg-white py-2 px-4 font-bold text-slate-800 border-r border-slate-200 shadow-[2px_0_5px_-2px_rgba(0,0,0,0.05)]">${MONTH_NAMES[m]}</td>`;
+
+        for (let d = 1; d <= 31; d++) {
+          if (d > daysInMonth) {
+            html += `<td class="bg-slate-100/90 border-r border-slate-200/50"></td>`;
+            continue;
+          }
+
+          const dateObj = new Date(year, m, d);
+          const dateStr = formatDateISO(dateObj);
+          const dow = dateObj.getDay();
+          const isWeekend = (dow === 0 || dow === 6);
+          const holidayName = getHolidayName(dateObj);
+          const key = `${emp.id}_${dateStr}`;
+          const evs = appState.events[key] || [];
+          const hasBday = isBirthdayOnDate(emp, m, d);
+
+          let bg = isWeekend ? 'bg-slate-200/65' : 'bg-white';
+          if (holidayName) bg = 'holiday-cell-bg';
+          else if (hasBday) bg = 'bg-amber-100/80';
+
+          const interactiveClass = isAdmin
+            ? 'cursor-pointer hover:ring-2 hover:ring-inset hover:ring-blue-400'
+            : 'cursor-default';
+
+          html += `<td ${isAdmin ? `onclick="openEventModal('${emp.id}', '${dateStr}')"` : ''}
+                    title="${buildCellTooltip(emp, dateStr, evs, hasBday, holidayName)}"
+                    class="p-0.5 text-center border-r border-slate-200/70 h-11 ${interactiveClass} ${bg}">
+                    <div class="text-[9px] ${holidayName ? 'text-rose-700 font-bold' : 'text-slate-400'} leading-none mb-0.5">${WEEKDAY_SHORT[dow]}</div>
+                    ${renderCellContent(evs, hasBday)}
+                  </td>`;
+        }
+        html += `</tr>`;
+      }
+
+      html += '</tbody>';
+      table.innerHTML = html;
+    }
+
+    // =========================================================================
+    // SEITE 3: GESAMT-URLAUBSÜBERSICHT (MIT DYNAMISCHEN ADMIN-KATEGORIEN)
+    // =========================================================================
+    function toggleVacDepartment(deptId) {
+      if (vacSelectedDepts.has(deptId)) {
+        vacSelectedDepts.delete(deptId);
+      } else {
+        vacSelectedDepts.add(deptId);
+      }
+      renderVacationYearView();
+    }
+
+    function selectAllVacDepartments() {
+      vacSelectedDepts = new Set(appState.departments.map(d => d.id));
+      renderVacationYearView();
+    }
+
+    function scrollVacToMonth(monthIdx) {
+      const targetTh = document.getElementById(`vac-month-header-${monthIdx}`);
+      const container = document.getElementById('vac-scroll-container');
+      if (targetTh && container) {
+        container.scrollTo({
+          left: Math.max(0, targetTh.offsetLeft - 240),
+          behavior: 'smooth'
+        });
+      }
+    }
+
+    function getFilteredSortedVacationEmployees() {
+      const sortMode = document.getElementById('vac-sort-select').value;
+      const filtered = getActiveEmployees().filter(e => vacSelectedDepts.has(e.deptId));
+      return sortEmployeeList(filtered, sortMode);
+    }
+
+    function renderVacationYearView() {
+      const year = parseInt(document.getElementById('vac-year-select').value, 10);
+      const showBday = document.getElementById('vac-show-bday').checked;
+      const visibleCategories = appState.categories.filter(c => c.showInVacationOverview);
+      const vacationQuotaCatIds = new Set(appState.categories.filter(c => c.countsAsVacation).map(c => c.id));
+
+      const allSelected = appState.departments.every(d => vacSelectedDepts.has(d.id));
+      const allBtn = document.getElementById('vac-dept-all-btn');
+      allBtn.className = allSelected
+        ? 'px-3 py-1.5 rounded-lg text-xs font-semibold border bg-blue-600 text-white border-blue-600 shadow-xs transition'
+        : 'px-3 py-1.5 rounded-lg text-xs font-semibold border bg-white text-slate-700 border-slate-300 hover:bg-slate-50 transition';
+
+      document.getElementById('vac-dept-chips').innerHTML = appState.departments.map(dept => {
+        const isSelected = vacSelectedDepts.has(dept.id);
+        return `<button onclick="toggleVacDepartment('${dept.id}')"
+                  class="px-3 py-1.5 rounded-lg text-xs font-semibold border transition flex items-center gap-1.5 ${
+                    isSelected
+                      ? 'bg-slate-800 text-white border-slate-800 shadow-2xs'
+                      : 'bg-white text-slate-600 border-slate-300 hover:bg-slate-50 opacity-70'
+                  }">
+                  <span class="w-2.5 h-2.5 rounded-full" style="background-color: ${dept.color}"></span>
+                  <span>${escapeHTML(dept.name)}</span>
+                  ${isSelected ? '<i class="fa-solid fa-check text-[10px] ml-0.5"></i>' : ''}
+                </button>`;
+      }).join('');
+
+      const filteredEmps = getFilteredSortedVacationEmployees();
+
+      const monthsMeta = [];
+      for (let m = 0; m < 12; m++) {
+        const days = new Date(year, m + 1, 0).getDate();
+        monthsMeta.push({ monthIdx: m, name: MONTH_NAMES[m], days });
+      }
+
+      const table = document.getElementById('vac-year-table');
+      let html = '<thead>';
+
+      html += '<tr class="bg-slate-100 border-b border-slate-200">';
+      html += '<th rowspan="2" class="sticky-header-corner bg-slate-100 py-2 px-4 text-left font-bold text-slate-700 min-w-[230px] border-r border-slate-300 shadow-[2px_0_5px_-2px_rgba(0,0,0,0.08)]">Mitarbeiter / Urlaub</th>';
+      monthsMeta.forEach(mm => {
+        html += `<th id="vac-month-header-${mm.monthIdx}" colspan="${mm.days}"
+                  class="py-1.5 px-2 text-center font-bold text-slate-800 border-r-2 border-slate-300 bg-slate-100">
+                  ${mm.name} ${year}
+                </th>`;
+      });
+      html += '</tr>';
+
+      html += '<tr class="bg-slate-50 border-b border-slate-300 text-[10px]">';
+      monthsMeta.forEach(mm => {
+        for (let d = 1; d <= mm.days; d++) {
+          const dt = new Date(year, mm.monthIdx, d);
+          const dow = dt.getDay();
+          const isWeekend = (dow === 0 || dow === 6);
+          const holidayName = getHolidayName(dt);
+          const borderRight = (d === mm.days) ? 'border-r-2 border-slate-300' : 'border-r border-slate-200/70';
+
+          let thClass = 'text-slate-500';
+          if (holidayName) thClass = 'bg-rose-100 text-rose-800 font-bold';
+          else if (isWeekend) thClass = 'bg-slate-200/90 text-slate-600';
+
+          html += `<th title="${holidayName ? `Feiertag: ${holidayName}` : ''}"
+                    class="py-1 min-w-[22px] text-center ${borderRight} ${thClass}">
+                    ${d}
+                  </th>`;
+        }
+      });
+      html += '</tr></thead><tbody>';
+
+      if (filteredEmps.length === 0) {
+        html += `<tr><td colspan="370" class="py-10 px-6 text-left sm:text-center text-slate-500">
+                  Keine aktiven Mitarbeiter in den gewählten Abteilungen. Bitte oben mindestens eine Abteilung aktivieren.
+                 </td></tr>`;
+      } else {
+        filteredEmps.forEach(emp => {
+          const dept = getDepartmentById(emp.deptId);
+          let usedVacation = 0;
+          monthsMeta.forEach(mm => {
+            for (let d = 1; d <= mm.days; d++) {
+              const key = `${emp.id}_${formatDateISO(new Date(year, mm.monthIdx, d))}`;
+              const evs = appState.events[key] || [];
+              if (evs.some(id => vacationQuotaCatIds.has(id))) {
+                usedVacation++;
+              }
+            }
+          });
+
+          const quota = emp.vacationQuota || 30;
+          const remaining = quota - usedVacation;
+
+          html += `<tr class="border-b border-slate-200/80 hover:bg-slate-50">`;
+          html += `<td class="sticky-col bg-white py-2 px-4 border-r border-slate-300 shadow-[2px_0_5px_-2px_rgba(0,0,0,0.06)]">
+                    <div class="flex items-center justify-between gap-2">
+                      <span class="font-semibold text-slate-800 text-xs truncate">${escapeHTML(emp.name)}</span>
+                      <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0" title="Genommener Urlaub / Resturlaub">
+                        ${usedVacation}/${quota} (Rest: ${remaining})
+                      </span>
+                    </div>
+                    <div class="flex items-center gap-1.5 mt-0.5">
+                      <span class="w-2 h-2 rounded-full" style="background-color: ${dept.color}"></span>
+                      <span class="text-[10px] text-slate-500">${escapeHTML(dept.name)}</span>
+                    </div>
+                  </td>`;
+
+          monthsMeta.forEach(mm => {
+            for (let d = 1; d <= mm.days; d++) {
+              const dt = new Date(year, mm.monthIdx, d);
+              const dateStr = formatDateISO(dt);
+              const dow = dt.getDay();
+              const isWeekend = (dow === 0 || dow === 6);
+              const holidayName = getHolidayName(dt);
+              const key = `${emp.id}_${dateStr}`;
+              const evs = appState.events[key] || [];
+
+              // Nur Kategorien berücksichtigen, die für die Gesamt-Urlaubsübersicht freigeschaltet sind
+              const matchingCats = visibleCategories.filter(c => evs.includes(c.id));
+              const hasB = showBday && isBirthdayOnDate(emp, mm.monthIdx, d);
+
+              let cellClass = isWeekend ? 'bg-slate-200/75' : 'bg-white';
+              if (holidayName) cellClass = 'holiday-cell-bg';
+
+              let inlineStyle = '';
+              let content = '';
+
+              if (matchingCats.length > 0) {
+                const primaryCat = matchingCats[0];
+                cellClass = 'font-bold';
+                inlineStyle = `background-color:${primaryCat.color};color:${getContrastTextColor(primaryCat.color)};`;
+                if (matchingCats.length > 1) {
+                  content = matchingCats.map(c => escapeHTML(c.code)).join('/');
+                } else {
+                  content = hasB ? '🎂' : escapeHTML(primaryCat.code);
+                }
+              } else if (hasB) {
+                if (!holidayName) cellClass = 'bg-amber-100';
+                content = '🎂';
+              }
+
+              const borderRight = (d === mm.days) ? 'border-r-2 border-slate-300' : 'border-r border-slate-200/60';
+              const interactiveClass = isAdmin ? 'cursor-pointer hover:opacity-80' : 'cursor-default';
+              html += `<td ${isAdmin ? `onclick="openEventModal('${emp.id}', '${dateStr}')"` : ''}
+                        style="${inlineStyle}"
+                        title="${buildCellTooltip(emp, dateStr, evs, hasB, holidayName)}"
+                        class="text-center text-[9px] h-9 ${interactiveClass} ${borderRight} ${cellClass}">
+                        ${content}
+                      </td>`;
+            }
+          });
+
+          html += `</tr>`;
+        });
+      }
+
+      html += '</tbody>';
+      table.innerHTML = html;
+    }
+
+    // =========================================================================
+    // DRUCKEN / PDF & EXCEL-EXPORT FÜR OFFLINE-MITARBEITER
+    // =========================================================================
+    function printCurrentView(viewName) {
+      if (viewName === 'master-data') return;
+
+      const titleEl = document.getElementById('print-doc-title');
+      const subEl = document.getElementById('print-doc-subtitle');
+      const tsEl = document.getElementById('print-timestamp');
+      const logoImg = document.getElementById('print-logo-img');
+      const printLegend = document.getElementById('print-legend-container');
+
+      if (appState.companyLogo) {
+        logoImg.src = appState.companyLogo;
+        logoImg.classList.remove('hidden');
+      } else {
+        logoImg.classList.add('hidden');
+      }
+
+      // Dynamische Druck-Legende aufbauen
+      const catsForLegend = viewName === 'vacation-year'
+        ? appState.categories.filter(c => c.showInVacationOverview)
+        : appState.categories;
+
+      printLegend.innerHTML = catsForLegend.map(cat =>
+        `<span class="inline-flex items-center gap-1"><span class="px-1.5 py-0.5 rounded font-bold" style="background-color:${cat.color};color:${getContrastTextColor(cat.color)};">${escapeHTML(cat.code)}</span> ${escapeHTML(cat.label)}</span>`
+      ).join('') +
+      `<span class="inline-flex items-center gap-1">🎂 Geburtstag</span>` +
+      `<span class="inline-flex items-center gap-1"><span class="w-3 h-3 bg-rose-200 border border-rose-400 inline-block"></span> Feiertag (${selectedFederalState})</span>` +
+      `<span class="inline-flex items-center gap-1"><span class="w-3 h-3 bg-slate-200 border border-slate-300 inline-block"></span> Wochenende</span>`;
+
+      const now = new Date();
+      tsEl.textContent = `Ausdruck vom ${now.toLocaleDateString('de-DE')} um ${now.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })} Uhr`;
+
+      if (viewName === 'monthly') {
+        const m = parseInt(document.getElementById('month-select').value, 10);
+        const y = document.getElementById('year-select').value;
+        const deptFilter = document.getElementById('monthly-dept-filter').value;
+        const deptName = deptFilter === 'ALL' ? 'Alle Abteilungen' : getDepartmentById(deptFilter).name;
+        titleEl.textContent = `Monatsübersicht – ${MONTH_NAMES[m]} ${y}`;
+        subEl.textContent = `Abteilung: ${deptName} • Bundesland: ${getFederalStateName(selectedFederalState)}`;
+      } else if (viewName === 'employee-year') {
+        const empId = document.getElementById('emp-year-select-person').value;
+        const y = document.getElementById('emp-year-select-year').value;
+        const emp = appState.employees.find(e => e.id === empId);
+        const dept = emp ? getDepartmentById(emp.deptId).name : '';
+        titleEl.textContent = `Mitarbeiter-Jahresübersicht ${y} – ${emp ? emp.name : ''}`;
+        subEl.textContent = `Abteilung: ${dept} • Geburtstag: ${emp ? formatDateGerman(emp.birthday) : ''} • Bundesland: ${getFederalStateName(selectedFederalState)}`;
+      } else if (viewName === 'vacation-year') {
+        const y = document.getElementById('vac-year-select').value;
+        const selectedNames = appState.departments
+          .filter(d => vacSelectedDepts.has(d.id))
+          .map(d => d.name)
+          .join(', ');
+        titleEl.textContent = `Gesamt-Urlaubsübersicht ${y}`;
+        subEl.textContent = `Gefilterte Abteilungen: ${selectedNames || 'Keine'} • Bundesland: ${getFederalStateName(selectedFederalState)}`;
+      }
+
+      window.print();
+    }
+
+    function exportCurrentViewExcel(viewName) {
+      if (viewName === 'master-data') return;
+
+      let excelTableHTML = '';
+      let fileName = 'TeamPlaner_Export.xls';
+      const vacationQuotaCatIds = new Set(appState.categories.filter(c => c.countsAsVacation).map(c => c.id));
+
+      if (viewName === 'monthly') {
+        const month = parseInt(document.getElementById('month-select').value, 10);
+        const year = parseInt(document.getElementById('year-select').value, 10);
+        const daysInMonth = new Date(year, month + 1, 0).getDate();
+        const emps = getFilteredSortedMonthlyEmployees();
+        fileName = `Monatsplan_${MONTH_NAMES[month]}_${year}.xls`;
+
+        excelTableHTML += `<tr><th colspan="${daysInMonth + 2}" style="font-size:14pt;text-align:left;background:#1e3a8a;color:#ffffff;">TeamPlaner Pro – Monatsübersicht ${MONTH_NAMES[month]} ${year} (${getFederalStateName(selectedFederalState)})</th></tr>`;
+        excelTableHTML += `<tr><th style="background:#e2e8f0;">Mitarbeiter</th><th style="background:#e2e8f0;">Abteilung</th>`;
+        for (let d = 1; d <= daysInMonth; d++) {
+          const dt = new Date(year, month, d);
+          const dow = dt.getDay();
+          const isWe = (dow === 0 || dow === 6);
+          const hol = getHolidayName(dt);
+          const bg = hol ? '#fecdd3' : (isWe ? '#cbd5e1' : '#e2e8f0');
+          excelTableHTML += `<th style="background:${bg};text-align:center;">${WEEKDAY_SHORT[dow]}<br/>${d}</th>`;
+        }
+        excelTableHTML += `</tr>`;
+
+        emps.forEach(emp => {
+          const dept = getDepartmentById(emp.deptId);
+          excelTableHTML += `<tr><td style="font-weight:bold;">${escapeHTML(emp.name)}</td><td>${escapeHTML(dept.name)}</td>`;
+          for (let d = 1; d <= daysInMonth; d++) {
+            const dt = new Date(year, month, d);
+            const dateStr = formatDateISO(dt);
+            const dow = dt.getDay();
+            const isWe = (dow === 0 || dow === 6);
+            const hol = getHolidayName(dt);
+            const evIds = appState.events[`${emp.id}_${dateStr}`] || [];
+            const cats = evIds.map(id => getCategoryById(id)).filter(Boolean);
+            const labels = cats.map(c => c.code);
+            if (isBirthdayOnDate(emp, month, d)) labels.push('🎂');
+
+            let bg = hol ? '#ffe4e6' : (isWe ? '#e2e8f0' : '#ffffff');
+            let color = '#0f172a';
+            if (cats.length > 0) {
+              bg = cats[0].color;
+              color = getContrastTextColor(cats[0].color);
+            } else if (labels.includes('🎂')) {
+              bg = '#fef3c7';
+              color = '#92400e';
+            }
+
+            excelTableHTML += `<td style="background:${bg};color:${color};font-weight:bold;text-align:center;">${labels.join('+')}</td>`;
+          }
+          excelTableHTML += `</tr>`;
+        });
+      } else if (viewName === 'employee-year') {
+        const empId = document.getElementById('emp-year-select-person').value;
+        const year = parseInt(document.getElementById('emp-year-select-year').value, 10);
+        const emp = appState.employees.find(e => e.id === empId);
+        if (!emp) return;
+        const dept = getDepartmentById(emp.deptId);
+        fileName = `Jahresuebersicht_${emp.name.replace(/\s+/g, '_')}_${year}.xls`;
+
+        excelTableHTML += `<tr><th colspan="32" style="font-size:14pt;text-align:left;background:#1e3a8a;color:#ffffff;">Jahresübersicht ${year} – ${escapeHTML(emp.name)} (${escapeHTML(dept.name)})</th></tr>`;
+        excelTableHTML += `<tr><th style="background:#e2e8f0;">Monat</th>`;
+        for (let d = 1; d <= 31; d++) {
+          excelTableHTML += `<th style="background:#e2e8f0;text-align:center;">${d}</th>`;
+        }
+        excelTableHTML += `</tr>`;
+
+        for (let m = 0; m < 12; m++) {
+          const daysInMonth = new Date(year, m + 1, 0).getDate();
+          excelTableHTML += `<tr><td style="font-weight:bold;background:#f8fafc;">${MONTH_NAMES[m]}</td>`;
+          for (let d = 1; d <= 31; d++) {
+            if (d > daysInMonth) {
+              excelTableHTML += `<td style="background:#cbd5e1;"></td>`;
+              continue;
+            }
+            const dt = new Date(year, m, d);
+            const dateStr = formatDateISO(dt);
+            const isWe = (dt.getDay() === 0 || dt.getDay() === 6);
+            const hol = getHolidayName(dt);
+            const evIds = appState.events[`${emp.id}_${dateStr}`] || [];
+            const cats = evIds.map(id => getCategoryById(id)).filter(Boolean);
+            const labels = cats.map(c => c.code);
+            if (isBirthdayOnDate(emp, m, d)) labels.push('🎂');
+
+            let bg = hol ? '#ffe4e6' : (isWe ? '#e2e8f0' : '#ffffff');
+            let color = '#0f172a';
+            if (cats.length > 0) {
+              bg = cats[0].color;
+              color = getContrastTextColor(cats[0].color);
+            } else if (labels.includes('🎂')) {
+              bg = '#fef3c7';
+              color = '#92400e';
+            }
+
+            excelTableHTML += `<td style="background:${bg};color:${color};font-weight:bold;text-align:center;">${labels.join('+')}</td>`;
+          }
+          excelTableHTML += `</tr>`;
+        }
+      } else if (viewName === 'vacation-year') {
+        const year = parseInt(document.getElementById('vac-year-select').value, 10);
+        const showBday = document.getElementById('vac-show-bday').checked;
+        const visibleCategories = appState.categories.filter(c => c.showInVacationOverview);
+        const emps = getFilteredSortedVacationEmployees();
+        fileName = `Gesamt_Urlaubsuebersicht_${year}.xls`;
+
+        excelTableHTML += `<tr><th colspan="370" style="font-size:14pt;text-align:left;background:#1e3a8a;color:#ffffff;">Gesamt-Urlaubsübersicht ${year} (${getFederalStateName(selectedFederalState)})</th></tr>`;
+        excelTableHTML += `<tr><th rowspan="2" style="background:#e2e8f0;">Mitarbeiter</th><th rowspan="2" style="background:#e2e8f0;">Abteilung</th><th rowspan="2" style="background:#e2e8f0;">Urlaub / Rest</th>`;
+        for (let m = 0; m < 12; m++) {
+          const days = new Date(year, m + 1, 0).getDate();
+          excelTableHTML += `<th colspan="${days}" style="background:#dbeafe;text-align:center;">${MONTH_NAMES[m]}</th>`;
+        }
+        excelTableHTML += `</tr><tr>`;
+        for (let m = 0; m < 12; m++) {
+          const days = new Date(year, m + 1, 0).getDate();
+          for (let d = 1; d <= days; d++) {
+            const dt = new Date(year, m, d);
+            const isWe = [0, 6].includes(dt.getDay());
+            const hol = getHolidayName(dt);
+            const bg = hol ? '#fecdd3' : (isWe ? '#cbd5e1' : '#f1f5f9');
+            excelTableHTML += `<th style="background:${bg};text-align:center;">${d}</th>`;
+          }
+        }
+        excelTableHTML += `</tr>`;
+
+        emps.forEach(emp => {
+          const dept = getDepartmentById(emp.deptId);
+          let usedU = 0;
+          for (let m = 0; m < 12; m++) {
+            const days = new Date(year, m + 1, 0).getDate();
+            for (let d = 1; d <= days; d++) {
+              const evs = appState.events[`${emp.id}_${formatDateISO(new Date(year, m, d))}`] || [];
+              if (evs.some(id => vacationQuotaCatIds.has(id))) usedU++;
+            }
+          }
+          const quota = emp.vacationQuota || 30;
+          excelTableHTML += `<tr><td style="font-weight:bold;">${escapeHTML(emp.name)}</td><td>${escapeHTML(dept.name)}</td><td style="text-align:center;">${usedU}/${quota} (Rest: ${quota - usedU})</td>`;
+
+          for (let m = 0; m < 12; m++) {
+            const days = new Date(year, m + 1, 0).getDate();
+            for (let d = 1; d <= days; d++) {
+              const dt = new Date(year, m, d);
+              const isWe = [0, 6].includes(dt.getDay());
+              const hol = getHolidayName(dt);
+              const evs = appState.events[`${emp.id}_${formatDateISO(dt)}`] || [];
+              const matchingCats = visibleCategories.filter(c => evs.includes(c.id));
+              const hasB = showBday && isBirthdayOnDate(emp, m, d);
+
+              let bg = hol ? '#ffe4e6' : (isWe ? '#e2e8f0' : '#ffffff');
+              let color = '#0f172a';
+              let label = '';
+              if (matchingCats.length > 0) {
+                bg = matchingCats[0].color;
+                color = getContrastTextColor(matchingCats[0].color);
+                label = matchingCats.map(c => c.code).join('/');
+                if (hasB) label += '+🎂';
+              } else if (hasB) {
+                bg = '#fef3c7';
+                color = '#92400e';
+                label = '🎂';
+              }
+
+              excelTableHTML += `<td style="background:${bg};color:${color};font-weight:bold;text-align:center;">${label}</td>`;
+            }
+          }
+          excelTableHTML += `</tr>`;
+        });
+      }
+
+      const fullExcelDoc = `
+        <html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40">
+        <head><meta charset="UTF-8" /></head>
+        <body><table border="1" style="border-collapse:collapse;font-family:Arial,sans-serif;font-size:10pt;">${excelTableHTML}</table></body>
+        </html>
+      `;
+
+      const blob = new Blob(['\ufeff', fullExcelDoc], { type: 'application/vnd.ms-excel;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = fileName;
+      link.click();
+      URL.revokeObjectURL(url);
+      showToast(`Excel-Datei "${fileName}" wurde erstellt.`);
+    }
+
+    // =========================================================================
+    // SEITE 4: STAMMDATEN (KATEGORIEN, ABTEILUNGEN & MITARBEITER - NUR ADMIN)
+    // =========================================================================
+    function setMasterFilter(status) {
+      masterFilterStatus = status;
+      ['ALL', 'ACTIVE', 'PASSIVE'].forEach(s => {
+        const btn = document.getElementById(`mf-${s}`);
+        if (s === status) {
+          btn.classList.add('bg-white', 'text-slate-800', 'shadow-xs');
+          btn.classList.remove('text-slate-600');
+        } else {
+          btn.classList.remove('bg-white', 'text-slate-800', 'shadow-xs');
+          btn.classList.add('text-slate-600');
+        }
+      });
+      renderMasterDataView();
+    }
+
+    function renderMasterDataView() {
+      if (!isAdmin) return;
+
+      // 1. Ereignis-Kategorien Liste rendern
+      const catList = document.getElementById('categories-list');
+      catList.innerHTML = appState.categories.map(cat => {
+        const txtColor = getContrastTextColor(cat.color);
+        return `
+          <div class="p-3 rounded-xl border border-slate-200 bg-slate-50/70 hover:bg-white transition flex flex-col gap-2">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <span class="w-8 h-8 rounded-lg font-bold text-xs flex items-center justify-center shadow-2xs shrink-0"
+                  style="background-color:${cat.color};color:${txtColor};">
+                  ${escapeHTML(cat.code)}
+                </span>
+                <div class="min-w-0">
+                  <span class="font-bold text-sm text-slate-800 block truncate">${escapeHTML(cat.label)}</span>
+                  <div class="flex flex-wrap items-center gap-1.5 mt-0.5">
+                    ${cat.countsAsVacation ? '<span class="text-[10px] font-semibold px-1.5 py-0.2 rounded bg-emerald-100 text-emerald-800">Urlaubskontingent</span>' : ''}
+                  </div>
+                </div>
+              </div>
+              <div class="flex items-center gap-1 shrink-0">
+                <button onclick="openCategoryModal('${cat.id}')" title="Kategorie bearbeiten"
+                  class="p-1.5 text-slate-500 hover:text-blue-600 rounded-lg hover:bg-blue-50 transition">
+                  <i class="fa-solid fa-pen text-xs"></i>
+                </button>
+                <button onclick="deleteCategory('${cat.id}')" title="Kategorie löschen"
+                  class="p-1.5 text-slate-500 hover:text-red-600 rounded-lg hover:bg-red-50 transition">
+                  <i class="fa-solid fa-trash-can text-xs"></i>
+                </button>
+              </div>
+            </div>
+
+            <!-- Schalter: In Gesamt-Urlaubsübersicht einblenden -->
+            <div class="pt-2 border-t border-slate-200/70 flex items-center justify-between">
+              <span class="text-[11px] font-medium text-slate-600">In „Gesamt-Urlaubsübersicht“ zeigen</span>
+              <label class="relative inline-flex items-center cursor-pointer">
+                <input type="checkbox" ${cat.showInVacationOverview ? 'checked' : ''} onchange="toggleCategoryVacationVisibility('${cat.id}', this.checked)" class="sr-only peer" />
+                <div class="w-9 h-5 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-blue-600"></div>
+              </label>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // 2. Abteilungen Liste rendern
+      const deptList = document.getElementById('departments-list');
+      if (appState.departments.length === 0) {
+        deptList.innerHTML = `<p class="text-xs text-slate-400 italic">Noch keine Abteilungen vorhanden.</p>`;
+      } else {
+        deptList.innerHTML = appState.departments.map(dept => {
+          const empCount = appState.employees.filter(e => e.deptId === dept.id).length;
+          return `<div class="flex items-center justify-between p-2.5 rounded-xl border border-slate-200 bg-slate-50/60 hover:bg-white transition">
+                    <div class="flex items-center gap-2.5 min-w-0">
+                      <input type="color" value="${dept.color}" onchange="updateDepartmentColor('${dept.id}', this.value)"
+                        title="Farbe ändern" class="w-6 h-6 rounded cursor-pointer border-0 bg-transparent shrink-0" />
+                      <div class="truncate">
+                        <span class="font-semibold text-sm text-slate-800 block truncate">${escapeHTML(dept.name)}</span>
+                        <span class="text-[11px] text-slate-500">${empCount} Mitarbeiter</span>
+                      </div>
+                    </div>
+                    <div class="flex items-center gap-1 shrink-0">
+                      <button onclick="renameDepartmentPrompt('${dept.id}')" title="Umbenennen"
+                        class="p-1.5 text-slate-400 hover:text-blue-600 rounded-lg hover:bg-blue-50 transition">
+                        <i class="fa-solid fa-pen text-xs"></i>
+                      </button>
+                      <button onclick="deleteDepartment('${dept.id}')" title="Abteilung löschen"
+                        class="p-1.5 text-slate-400 hover:text-red-600 rounded-lg hover:bg-red-50 transition">
+                        <i class="fa-solid fa-trash-can text-xs"></i>
+                      </button>
+                    </div>
+                  </div>`;
+        }).join('');
+      }
+
+      // 3. Mitarbeiter Tabelle rendern
+      const searchQuery = (document.getElementById('master-search').value || '').toLowerCase().trim();
+      let emps = [...appState.employees];
+
+      if (masterFilterStatus === 'ACTIVE') emps = emps.filter(e => e.active);
+      if (masterFilterStatus === 'PASSIVE') emps = emps.filter(e => !e.active);
+
+      if (searchQuery) {
+        emps = emps.filter(e => {
+          const deptName = getDepartmentById(e.deptId).name.toLowerCase();
+          return e.name.toLowerCase().includes(searchQuery) || deptName.includes(searchQuery);
+        });
+      }
+
+      emps.sort((a, b) => {
+        if (a.active !== b.active) return a.active ? -1 : 1;
+        return a.name.localeCompare(b.name, 'de');
+      });
+
+      const tbody = document.getElementById('employees-table-body');
+      if (emps.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" class="py-8 text-center text-slate-400 text-xs">Keine Mitarbeiter gefunden.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = emps.map(emp => {
+        const dept = getDepartmentById(emp.deptId);
+        return `<tr class="${emp.active ? 'bg-white' : 'bg-slate-50/80 opacity-75'} hover:bg-blue-50/30 transition">
+                  <td class="py-3 px-3">
+                    <button onclick="toggleEmployeeActive('${emp.id}')"
+                      title="Klicken zum Umschalten zwischen Aktiv und Passiv"
+                      class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold transition cursor-pointer ${
+                        emp.active
+                          ? 'bg-emerald-100 text-emerald-800 hover:bg-emerald-200'
+                          : 'bg-slate-200 text-slate-600 hover:bg-slate-300'
+                      }">
+                      <span class="w-2 h-2 rounded-full ${emp.active ? 'bg-emerald-500' : 'bg-slate-500'}"></span>
+                      <span>${emp.active ? 'Aktiv' : 'Passiv'}</span>
+                    </button>
+                  </td>
+                  <td class="py-3 px-3 font-semibold text-slate-800">${escapeHTML(emp.name)}</td>
+                  <td class="py-3 px-3">
+                    <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg text-xs font-medium bg-slate-100 text-slate-700 border border-slate-200">
+                      <span class="w-2 h-2 rounded-full" style="background-color: ${dept.color}"></span>
+                      ${escapeHTML(dept.name)}
+                    </span>
+                  </td>
+                  <td class="py-3 px-3 text-slate-600 text-xs">
+                    <span class="mr-1">🎂</span> ${formatDateGerman(emp.birthday)}
+                  </td>
+                  <td class="py-3 px-3 text-center text-xs font-medium text-slate-700">
+                    ${emp.vacationQuota || 30} Tage
+                  </td>
+                  <td class="py-3 px-3 text-right">
+                    <button onclick="openEmployeeModal('${emp.id}')" title="Bearbeiten"
+                      class="p-1.5 text-slate-500 hover:text-blue-600 rounded-lg hover:bg-blue-50 transition mr-1">
+                      <i class="fa-solid fa-pen"></i>
+                    </button>
+                    <button onclick="deleteEmployee('${emp.id}')" title="Löschen"
+                      class="p-1.5 text-slate-500 hover:text-red-600 rounded-lg hover:bg-red-50 transition">
+                      <i class="fa-solid fa-trash-can"></i>
+                    </button>
+                  </td>
+                </tr>`;
+      }).join('');
+    }
+
+    // =========================================================================
+    // KATEGORIEN CRUD (ADMIN)
+    // =========================================================================
+    function toggleCategoryVacationVisibility(catId, isVisible) {
+      if (!isAdmin) return;
+      const cat = getCategoryById(catId);
+      if (!cat) return;
+      cat.showInVacationOverview = isVisible;
+      saveState();
+      renderDynamicLegends();
+      showToast(`"${cat.label}" wird in der Gesamt-Urlaubsübersicht ${isVisible ? 'eingeblendet' : 'ausgeblendet'}.`);
+    }
+
+    function openCategoryModal(catId = null) {
+      if (!isAdmin) return;
+      const modal = document.getElementById('category-modal');
+      if (catId) {
+        const cat = getCategoryById(catId);
+        if (!cat) return;
+        document.getElementById('cat-modal-title').textContent = 'Kategorie bearbeiten';
+        document.getElementById('cat-form-id').value = cat.id;
+        document.getElementById('cat-form-label').value = cat.label;
+        document.getElementById('cat-form-code').value = cat.code;
+        document.getElementById('cat-form-color').value = cat.color;
+        document.getElementById('cat-form-show-vac').checked = !!cat.showInVacationOverview;
+        document.getElementById('cat-form-counts-vac').checked = !!cat.countsAsVacation;
+      } else {
+        document.getElementById('cat-modal-title').textContent = 'Neue Kategorie anlegen';
+        document.getElementById('cat-form-id').value = '';
+        document.getElementById('cat-form-label').value = '';
+        document.getElementById('cat-form-code').value = '';
+        document.getElementById('cat-form-color').value = '#06b6d4';
+        document.getElementById('cat-form-show-vac').checked = false;
+        document.getElementById('cat-form-counts-vac').checked = false;
+      }
+      updateCategoryPreview();
+      modal.classList.remove('hidden');
+    }
+
+    function closeCategoryModal() {
+      document.getElementById('category-modal').classList.add('hidden');
+    }
+
+    function setCatPresetColor(hex) {
+      document.getElementById('cat-form-color').value = hex;
+      updateCategoryPreview();
+    }
+
+    function updateCategoryPreview() {
+      const label = document.getElementById('cat-form-label').value.trim() || 'Bezeichnung';
+      const code = document.getElementById('cat-form-code').value.trim() || '?';
+      const color = document.getElementById('cat-form-color').value || '#10b981';
+
+      const badge = document.getElementById('cat-preview-badge');
+      badge.textContent = code;
+      badge.style.backgroundColor = color;
+      badge.style.color = getContrastTextColor(color);
+      document.getElementById('cat-preview-text').textContent = label;
+    }
+
+    function saveCategoryForm(e) {
+      e.preventDefault();
+      if (!isAdmin) return;
+      const id = document.getElementById('cat-form-id').value;
+      const label = document.getElementById('cat-form-label').value.trim();
+      const code = document.getElementById('cat-form-code').value.trim();
+      const color = document.getElementById('cat-form-color').value;
+      const showInVacationOverview = document.getElementById('cat-form-show-vac').checked;
+      const countsAsVacation = document.getElementById('cat-form-counts-vac').checked;
+
+      if (!label || !code) return;
+
+      if (id) {
+        const cat = getCategoryById(id);
+        if (cat) {
+          Object.assign(cat, { label, code, color, showInVacationOverview, countsAsVacation });
+        }
+        showToast(`Kategorie "${label}" aktualisiert.`);
+      } else {
+        appState.categories.push({
+          id: 'cat-' + Date.now(),
+          code,
+          label,
+          color,
+          showInVacationOverview,
+          countsAsVacation
+        });
+        showToast(`Kategorie "${label}" (${code}) angelegt.`);
+      }
+
+      saveState();
+      closeCategoryModal();
+      refreshAllViews();
+    }
+
+    function deleteCategory(catId) {
+      if (!isAdmin) return;
+      if (appState.categories.length <= 1) {
+        showToast('Es muss mindestens eine Kategorie vorhanden sein.', true);
+        return;
+      }
+      const cat = getCategoryById(catId);
+      if (!cat) return;
+
+      openConfirmModal(
+        'Kategorie löschen',
+        `Möchten Sie die Kategorie "${cat.label} (${cat.code})" wirklich löschen? Bestehende Einträge dieser Kategorie werden entfernt.`,
+        () => {
+          appState.categories = appState.categories.filter(c => c.id !== catId);
+          Object.keys(appState.events).forEach(k => {
+            appState.events[k] = appState.events[k].filter(id => id !== catId);
+            if (appState.events[k].length === 0) delete appState.events[k];
+          });
+          saveState();
+          refreshAllViews();
+          showToast('Kategorie gelöscht.');
+        }
+      );
+    }
+
+    // =========================================================================
+    // ABTEILUNGEN & MITARBEITER CRUD (ADMIN)
+    // =========================================================================
+    function addDepartment(e) {
+      e.preventDefault();
+      if (!isAdmin) return;
+      const nameInput = document.getElementById('new-dept-name');
+      const colorInput = document.getElementById('new-dept-color');
+      const name = nameInput.value.trim();
+      if (!name) return;
+
+      const newId = 'dept-' + Date.now();
+      appState.departments.push({ id: newId, name, color: colorInput.value });
+      vacSelectedDepts.add(newId);
+      nameInput.value = '';
+      saveState();
+      refreshAllViews();
+      showToast(`Abteilung "${name}" hinzugefügt.`);
+    }
+
+    function updateDepartmentColor(deptId, newColor) {
+      if (!isAdmin) return;
+      const dept = appState.departments.find(d => d.id === deptId);
+      if (dept) {
+        dept.color = newColor;
+        saveState();
+        refreshAllViews();
+      }
+    }
+
+    function renameDepartmentPrompt(deptId) {
+      if (!isAdmin) return;
+      const dept = appState.departments.find(d => d.id === deptId);
+      if (!dept) return;
+      const modal = document.getElementById('confirm-modal');
+      document.getElementById('confirm-modal-title').textContent = 'Abteilung umbenennen';
+      document.getElementById('confirm-modal-text').innerHTML = `
+        <input type="text" id="rename-dept-input" value="${escapeHTML(dept.name)}"
+          class="w-full mt-2 rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+      `;
+      const actionBtn = document.getElementById('confirm-modal-action-btn');
+      actionBtn.textContent = 'Umbenennen';
+      actionBtn.className = 'px-4 py-2 rounded-xl text-xs font-semibold bg-blue-600 hover:bg-blue-700 text-white';
+      actionBtn.onclick = () => {
+        const val = document.getElementById('rename-dept-input').value.trim();
+        if (val) {
+          dept.name = val;
+          saveState();
+          refreshAllViews();
+          showToast('Abteilung umbenannt.');
+        }
+        closeConfirmModal();
+      };
+      modal.classList.remove('hidden');
+    }
+
+    function deleteDepartment(deptId) {
+      if (!isAdmin) return;
+      const assigned = appState.employees.filter(e => e.deptId === deptId).length;
+      if (assigned > 0) {
+        showToast(`Abteilung kann nicht gelöscht werden (noch ${assigned} Mitarbeiter zugeordnet).`, true);
+        return;
+      }
+      openConfirmModal(
+        'Abteilung löschen',
+        'Möchten Sie diese Abteilung wirklich dauerhaft löschen?',
+        () => {
+          appState.departments = appState.departments.filter(d => d.id !== deptId);
+          vacSelectedDepts.delete(deptId);
+          saveState();
+          refreshAllViews();
+          showToast('Abteilung gelöscht.');
+        }
+      );
+    }
+
+    function toggleEmployeeActive(empId) {
+      if (!isAdmin) return;
+      const emp = appState.employees.find(e => e.id === empId);
+      if (!emp) return;
+      emp.active = !emp.active;
+      saveState();
+      refreshAllViews();
+      showToast(`${emp.name} ist jetzt ${emp.active ? 'AKTIV' : 'PASSIV'}.`);
+    }
+
+    function openEmployeeModal(empId = null) {
+      if (!isAdmin) return;
+      const modal = document.getElementById('employee-modal');
+      const deptSelect = document.getElementById('emp-form-dept');
+      deptSelect.innerHTML = appState.departments.map(d =>
+        `<option value="${d.id}">${escapeHTML(d.name)}</option>`
+      ).join('');
+
+      if (empId) {
+        const emp = appState.employees.find(e => e.id === empId);
+        if (!emp) return;
+        document.getElementById('emp-modal-title').textContent = 'Mitarbeiter bearbeiten';
+        document.getElementById('emp-form-id').value = emp.id;
+        document.getElementById('emp-form-name').value = emp.name;
+        document.getElementById('emp-form-dept').value = emp.deptId;
+        document.getElementById('emp-form-vacation-days').value = emp.vacationQuota || 30;
+        document.getElementById('emp-form-birthday').value = emp.birthday;
+        document.getElementById('emp-form-active').checked = emp.active;
+      } else {
+        document.getElementById('emp-modal-title').textContent = 'Neuen Mitarbeiter anlegen';
+        document.getElementById('emp-form-id').value = '';
+        document.getElementById('emp-form-name').value = '';
+        document.getElementById('emp-form-vacation-days').value = 30;
+        document.getElementById('emp-form-birthday').value = '1990-01-01';
+        document.getElementById('emp-form-active').checked = true;
+      }
+
+      updateEmpModalStatusLabel();
+      modal.classList.remove('hidden');
+    }
+
+    function updateEmpModalStatusLabel() {
+      const isChecked = document.getElementById('emp-form-active').checked;
+      const desc = document.getElementById('emp-form-status-desc');
+      if (isChecked) {
+        desc.textContent = 'Aktiv – wird in Kalendern & Geburtstagen angezeigt';
+        desc.className = 'text-xs text-emerald-600 font-medium';
+      } else {
+        desc.textContent = 'Passiv – arbeitet nicht mehr im Unternehmen (ausgeblendet)';
+        desc.className = 'text-xs text-slate-500 font-medium';
+      }
+    }
+
+    function closeEmployeeModal() {
+      document.getElementById('employee-modal').classList.add('hidden');
+    }
+
+    function saveEmployeeForm(e) {
+      e.preventDefault();
+      if (!isAdmin) return;
+      const id = document.getElementById('emp-form-id').value;
+      const name = document.getElementById('emp-form-name').value.trim();
+      const deptId = document.getElementById('emp-form-dept').value;
+      const vacationQuota = parseInt(document.getElementById('emp-form-vacation-days').value, 10) || 30;
+      const birthday = document.getElementById('emp-form-birthday').value;
+      const active = document.getElementById('emp-form-active').checked;
+
+      if (!name || !birthday) return;
+
+      if (id) {
+        const emp = appState.employees.find(item => item.id === id);
+        if (emp) {
+          Object.assign(emp, { name, deptId, vacationQuota, birthday, active });
+        }
+        showToast('Mitarbeiterdaten aktualisiert.');
+      } else {
+        appState.employees.push({
+          id: 'emp-' + Date.now(),
+          name,
+          deptId,
+          vacationQuota,
+          birthday,
+          active
+        });
+        showToast(`Mitarbeiter "${name}" angelegt.`);
+      }
+
+      saveState();
+      closeEmployeeModal();
+      refreshAllViews();
+    }
+
+    function deleteEmployee(empId) {
+      if (!isAdmin) return;
+      const emp = appState.employees.find(e => e.id === empId);
+      if (!emp) return;
+      openConfirmModal(
+        'Mitarbeiter löschen',
+        `Möchten Sie "${emp.name}" und alle zugehörigen Einträge wirklich löschen?`,
+        () => {
+          appState.employees = appState.employees.filter(e => e.id !== empId);
+          Object.keys(appState.events).forEach(k => {
+            if (k.startsWith(empId + '_')) delete appState.events[k];
+          });
+          saveState();
+          refreshAllViews();
+          showToast('Mitarbeiter gelöscht.');
+        }
+      );
+    }
+
+    // =========================================================================
+    // MODAL FÜR KALENDER-EREIGNISSE (DYNAMISCHE KATEGORIEN + FEIERTAGS-CHECK)
+    // =========================================================================
+    function openEventModal(empId, dateStr) {
+      if (!isAdmin) return;
+      const emp = appState.employees.find(e => e.id === empId);
+      if (!emp) return;
+
+      activeEventModalContext = { empId, dateStr };
+      const dept = getDepartmentById(emp.deptId);
+
+      document.getElementById('event-modal-title').textContent = emp.name;
+      document.getElementById('event-modal-subtitle').textContent = `${dept.name} • Starttag: ${formatDateGerman(dateStr)}`;
+
+      document.getElementById('event-start-date').value = dateStr;
+      document.getElementById('event-end-date').value = dateStr;
+      document.getElementById('event-skip-nonwork').checked = true;
+
+      const existing = appState.events[`${empId}_${dateStr}`] || [];
+
+      // Dynamische Checkbox-Karten für alle definierten Kategorien aufbauen
+      const grid = document.getElementById('event-modal-categories-grid');
+      grid.innerHTML = appState.categories.map(cat => {
+        const isChecked = existing.includes(cat.id);
+        const txtColor = getContrastTextColor(cat.color);
+        return `
+          <label class="flex items-center gap-2.5 p-2.5 rounded-xl border border-slate-200 hover:border-blue-400 cursor-pointer transition bg-slate-50/50">
+            <input type="checkbox" value="${cat.id}" ${isChecked ? 'checked' : ''}
+              class="event-cat-checkbox w-4 h-4 rounded text-blue-600 focus:ring-blue-500 shrink-0" />
+            <span class="w-6 h-6 rounded-md text-xs font-bold flex items-center justify-center shrink-0 shadow-2xs"
+              style="background-color:${cat.color};color:${txtColor};">
+              ${escapeHTML(cat.code)}
+            </span>
+            <span class="text-xs font-semibold text-slate-800 truncate">${escapeHTML(cat.label)}</span>
+          </label>
+        `;
+      }).join('');
+
+      // Feiertags-Banner prüfen
+      const [y, m, d] = dateStr.split('-').map(Number);
+      const dtObj = new Date(y, m - 1, d);
+      const holidayName = getHolidayName(dtObj);
+      const holBanner = document.getElementById('event-modal-holiday-banner');
+      if (holidayName) {
+        document.getElementById('event-modal-holiday-name').textContent = `Feiertag: ${holidayName}`;
+        document.getElementById('event-modal-holiday-state').textContent = `Gesetzlicher Feiertag (${getFederalStateName(selectedFederalState)}) – standardmäßig arbeitsfrei.`;
+        holBanner.classList.remove('hidden');
+      } else {
+        holBanner.classList.add('hidden');
+      }
+
+      // Geburtstags-Banner prüfen
+      const hasBday = isBirthdayOnDate(emp, m - 1, d);
+      const bdayBanner = document.getElementById('event-modal-bday-banner');
+      if (hasBday) bdayBanner.classList.remove('hidden');
+      else bdayBanner.classList.add('hidden');
+
+      document.getElementById('event-modal').classList.remove('hidden');
+    }
+
+    function closeEventModal() {
+      document.getElementById('event-modal').classList.add('hidden');
+      activeEventModalContext = null;
+    }
+
+    function saveEventModal() {
+      if (!isAdmin || !activeEventModalContext) return;
+      const { empId } = activeEventModalContext;
+      const startStr = document.getElementById('event-start-date').value;
+      const endStr = document.getElementById('event-end-date').value;
+      const skipNonWork = document.getElementById('event-skip-nonwork').checked;
+
+      if (!startStr || !endStr || startStr > endStr) {
+        showToast('Bitte gültigen Datumsbereich wählen.', true);
+        return;
+      }
+
+      const selectedTypes = Array.from(document.querySelectorAll('.event-cat-checkbox:checked'))
+        .map(cb => cb.value);
+
+      const isSingleDay = (startStr === endStr);
+      let cursor = new Date(startStr + 'T00:00:00');
+      const end = new Date(endStr + 'T00:00:00');
+      let skippedDaysCount = 0;
+
+      while (cursor <= end) {
+        const dow = cursor.getDay();
+        const isWeekend = (dow === 0 || dow === 6);
+        const isHoliday = !!getHolidayName(cursor);
+
+        // Bei Mehrtages-Auswahl werden Wochenenden UND Feiertage übersprungen, sofern aktiv
+        if (!isSingleDay && skipNonWork && (isWeekend || isHoliday)) {
+          skippedDaysCount++;
+        } else {
+          const iso = formatDateISO(cursor);
+          const key = `${empId}_${iso}`;
+          if (selectedTypes.length > 0) {
+            appState.events[key] = [...selectedTypes];
+          } else {
+            delete appState.events[key];
+          }
+        }
+        cursor.setDate(cursor.getDate() + 1);
+      }
+
+      saveState();
+      closeEventModal();
+      refreshAllViews();
+
+      if (skippedDaysCount > 0) {
+        showToast(`Gespeichert (${skippedDaysCount} Wochenend-/Feiertag(e) übersprungen).`);
+      } else {
+        showToast('Kalendereintrag gespeichert.');
+      }
+    }
+
+    function clearEventRange() {
+      if (!isAdmin || !activeEventModalContext) return;
+      const { empId } = activeEventModalContext;
+      const startStr = document.getElementById('event-start-date').value;
+      const endStr = document.getElementById('event-end-date').value;
+
+      if (!startStr || !endStr || startStr > endStr) return;
+
+      let cursor = new Date(startStr + 'T00:00:00');
+      const end = new Date(endStr + 'T00:00:00');
+      while (cursor <= end) {
+        delete appState.events[`${empId}_${formatDateISO(cursor)}`];
+        cursor.setDate(cursor.getDate() + 1);
+      }
+
+      saveState();
+      closeEventModal();
+      refreshAllViews();
+      showToast('Einträge im gewählten Zeitraum entfernt.');
+    }
+
+    // =========================================================================
+    // FIRMENLOGO UPLOAD & VERWALTUNG (NUR ADMIN)
+    // =========================================================================
+    function handleLogoUpload(event) {
+      if (!isAdmin) return;
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        const img = new Image();
+        img.onload = function () {
+          const canvas = document.createElement('canvas');
+          const maxH = 90;
+          const scale = Math.min(1, maxH / img.height);
+          canvas.width = img.width * scale;
+          canvas.height = img.height * scale;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+          appState.companyLogo = canvas.toDataURL('image/png');
+          saveState();
+          updateLogoDisplay();
+          showToast('Firmenlogo aktualisiert.');
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function removeCompanyLogo() {
+      if (!isAdmin) return;
+      appState.companyLogo = null;
+      document.getElementById('logo-upload-input').value = '';
+      saveState();
+      updateLogoDisplay();
+      showToast('Firmenlogo entfernt.');
+    }
+
+    function updateLogoDisplay() {
+      const imgEl = document.getElementById('company-logo-img');
+      const phEl = document.getElementById('company-logo-placeholder');
+      const rmBtn = document.getElementById('remove-logo-btn');
+
+      if (appState.companyLogo) {
+        imgEl.src = appState.companyLogo;
+        imgEl.classList.remove('hidden');
+        phEl.classList.add('hidden');
+        if (isAdmin) {
+          rmBtn.classList.remove('hidden');
+          rmBtn.classList.add('flex');
+        } else {
+          rmBtn.classList.add('hidden');
+          rmBtn.classList.remove('flex');
+        }
+      } else {
+        imgEl.src = '';
+        imgEl.classList.add('hidden');
+        phEl.classList.remove('hidden');
+        rmBtn.classList.add('hidden');
+        rmBtn.classList.remove('flex');
+      }
+    }
+
+    // =========================================================================
+    // ADMIN DROPDOWN & RESET
+    // =========================================================================
+    function toggleBackupMenu() {
+      document.getElementById('backup-dropdown').classList.toggle('hidden');
+    }
+
+    document.addEventListener('click', (e) => {
+      const dd = document.getElementById('backup-dropdown');
+      if (dd && !dd.contains(e.target) && !e.target.closest('button[onclick="toggleBackupMenu()"]')) {
+        dd.classList.add('hidden');
+      }
+    });
+
+    function openResetModal() {
+      if (!isAdmin) return;
+      toggleBackupMenu();
+      openConfirmModal(
+        'Beispieldaten wiederherstellen',
+        'Alle aktuellen Änderungen werden überschrieben und durch die Standard-Beispieldaten ersetzt. Fortfahren?',
+        () => {
+          const keepPw = appState.adminPassword;
+          const keepPath = appState.serverSafePath;
+          appState = getDefaultSeedData();
+          appState.adminPassword = keepPw;
+          appState.serverSafePath = keepPath;
+          vacSelectedDepts = new Set(appState.departments.map(d => d.id));
+          saveState();
+          refreshAllViews();
+          showToast('Beispieldaten wiederhergestellt.');
+        }
+      );
+    }
+
+    // =========================================================================
+    // BESTÄTIGUNGS-MODAL & TOAST HELPER
+    // =========================================================================
+    function openConfirmModal(title, text, onConfirm) {
+      document.getElementById('confirm-modal-title').textContent = title;
+      document.getElementById('confirm-modal-text').textContent = text;
+      const actionBtn = document.getElementById('confirm-modal-action-btn');
+      actionBtn.textContent = 'Bestätigen';
+      actionBtn.className = 'px-4 py-2 rounded-xl text-xs font-semibold bg-red-600 hover:bg-red-700 text-white';
+      actionBtn.onclick = () => {
+        closeConfirmModal();
+        if (onConfirm) onConfirm();
+      };
+      document.getElementById('confirm-modal').classList.remove('hidden');
+    }
+
+    function closeConfirmModal() {
+      document.getElementById('confirm-modal').classList.add('hidden');
+    }
+
+    let toastTimeout = null;
+    function showToast(message, isError = false) {
+      const toast = document.getElementById('toast');
+      const icon = document.getElementById('toast-icon');
+      const msg = document.getElementById('toast-msg');
+
+      msg.textContent = message;
+      icon.className = isError
+        ? 'fa-solid fa-circle-exclamation text-red-400'
+        : 'fa-solid fa-circle-check text-emerald-400';
+
+      toast.classList.remove('translate-y-16', 'opacity-0');
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        toast.classList.add('translate-y-16', 'opacity-0');
+      }, 3400);
+    }
+
+    function escapeHTML(str) {
+      if (!str) return '';
+      return str.replace(/[&<>"']/g, m => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
+    }
+
+    // =========================================================================
+    // APP START BEI DOMContentLoaded
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      loadState();
+      initDropdowns();
+      applyRolePermissions();
+      refreshAllViews();
+      openSyncModal();
+    });
+  </script>
+</body>
+</html>
