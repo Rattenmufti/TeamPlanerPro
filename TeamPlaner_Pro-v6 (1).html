@@ -1,0 +1,4633 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TeamPlaner Pro – Schicht-, Urlaubs- &amp; Abwesenheitsplaner</title>
+  <style>
+    :root {
+      --bg: #f4f6fa;
+      --surface: #ffffff;
+      --surface-alt: #f8fafc;
+      --border: #dfe4ec;
+      --border-strong: #cbd5e1;
+      --text: #1e293b;
+      --text-muted: #64748b;
+      --primary: #1d4ed8;
+      --primary-hover: #1e40af;
+      --primary-soft: #eff6ff;
+      --weekend-bg: #eef2f7;
+      --weekend-header: #e2e8f0;
+      --holiday-bg: #fef3c7;
+      --holiday-header: #fde68a;
+      --holiday-text: #92400e;
+      --today-ring: #2563eb;
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 4px 14px rgba(15, 23, 42, 0.08);
+      --shadow-lg: 0 12px 28px rgba(15, 23, 42, 0.16);
+      --radius: 10px;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 14px;
+      line-height: 1.45;
+    }
+
+    /* Header */
+    .app-header {
+      background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+      color: #fff;
+      padding: 12px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      box-shadow: var(--shadow-md);
+      position: sticky;
+      top: 0;
+      z-index: 40;
+    }
+
+    .brand-area {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 9px;
+      background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 16px;
+      letter-spacing: 0.5px;
+      box-shadow: 0 2px 8px rgba(59, 130, 246, 0.45);
+    }
+
+    .brand-title h1 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.2px;
+    }
+
+    .brand-title span {
+      font-size: 12px;
+      color: #94a3b8;
+      display: block;
+    }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .header-control {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 8px;
+      padding: 5px 10px;
+      font-size: 12px;
+      color: #e2e8f0;
+    }
+
+    .header-control select {
+      background: #1e293b;
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      border-radius: 5px;
+      padding: 3px 6px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    .role-badge {
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .role-badge.user {
+      background: rgba(148, 163, 184, 0.2);
+      color: #e2e8f0;
+      border: 1px solid rgba(148, 163, 184, 0.35);
+    }
+    .role-badge.admin {
+      background: rgba(16, 185, 129, 0.2);
+      color: #6ee7b7;
+      border: 1px solid rgba(16, 185, 129, 0.45);
+    }
+
+    .logo-slot {
+      min-width: 132px;
+      height: 42px;
+      border: 1px dashed rgba(255, 255, 255, 0.35);
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.06);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 4px 10px;
+      color: #cbd5e1;
+      font-size: 11px;
+      position: relative;
+      overflow: hidden;
+      transition: all 0.15s ease;
+    }
+    .logo-slot.admin-clickable {
+      cursor: pointer;
+    }
+    .logo-slot.admin-clickable:hover {
+      border-color: #60a5fa;
+      background: rgba(255, 255, 255, 0.12);
+    }
+    .logo-slot img {
+      max-height: 34px;
+      max-width: 150px;
+      object-fit: contain;
+      display: block;
+    }
+
+    /* Navigation Bar */
+    .nav-bar {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 0 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .nav-tabs {
+      display: flex;
+      gap: 4px;
+      flex-wrap: wrap;
+    }
+
+    .nav-tab {
+      border: none;
+      background: transparent;
+      padding: 13px 16px;
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+      cursor: pointer;
+      border-bottom: 3px solid transparent;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      transition: all 0.15s ease;
+    }
+    .nav-tab:hover {
+      color: var(--text);
+      background: #f8fafc;
+    }
+    .nav-tab.active {
+      color: var(--primary);
+      border-bottom-color: var(--primary);
+      background: #f8faff;
+    }
+
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 0;
+      flex-wrap: wrap;
+    }
+
+    /* Buttons */
+    .btn {
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text);
+      padding: 7px 13px;
+      border-radius: 7px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+    .btn:hover { background: #f1f5f9; }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-success {
+      background: #059669;
+      border-color: #059669;
+      color: #fff;
+    }
+    .btn-success:hover { background: #047857; }
+    .btn-warning {
+      background: #d97706;
+      border-color: #d97706;
+      color: #fff;
+    }
+    .btn-warning:hover { background: #b45309; }
+    .btn-danger {
+      background: #dc2626;
+      border-color: #dc2626;
+      color: #fff;
+    }
+    .btn-danger:hover { background: #b91c1c; }
+    .btn-sm {
+      padding: 4px 9px;
+      font-size: 12px;
+      border-radius: 6px;
+    }
+    .btn-header {
+      background: rgba(255, 255, 255, 0.12);
+      border-color: rgba(255, 255, 255, 0.25);
+      color: #fff;
+      padding: 6px 11px;
+      font-size: 12.5px;
+    }
+    .btn-header:hover { background: rgba(255, 255, 255, 0.22); }
+
+    /* Main Layout */
+    .main-container {
+      padding: 20px 24px 40px;
+      max-width: 100%;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-sm);
+      padding: 18px;
+      margin-bottom: 18px;
+    }
+
+    .toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+
+    .toolbar-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .control-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .control-group label {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    select, input[type="text"], input[type="password"], input[type="date"], input[type="number"], textarea {
+      border: 1px solid var(--border-strong);
+      border-radius: 7px;
+      padding: 6px 10px;
+      font-size: 13px;
+      color: var(--text);
+      background: #fff;
+      font-family: inherit;
+    }
+    select:focus, input:focus, textarea:focus {
+      outline: 2px solid rgba(37, 99, 235, 0.25);
+      border-color: var(--primary);
+    }
+
+    /* Legend */
+    .legend-bar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding: 10px 14px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      margin-bottom: 14px;
+      font-size: 12.5px;
+    }
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: #fff;
+      border: 1px solid var(--border);
+    }
+    .legend-chip {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 22px;
+      height: 20px;
+      padding: 0 5px;
+      border-radius: 4px;
+      color: #fff;
+      font-weight: 700;
+      font-size: 11px;
+    }
+
+    /* Monthly Matrix Table */
+    .matrix-wrapper {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: #fff;
+    }
+
+    table.matrix-table {
+      border-collapse: separate;
+      border-spacing: 0;
+      width: 100%;
+      font-size: 12px;
+    }
+
+    table.matrix-table th, table.matrix-table td {
+      border-right: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      padding: 4px 3px;
+      text-align: center;
+      vertical-align: middle;
+    }
+
+    table.matrix-table thead th {
+      background: #f1f5f9;
+      font-weight: 700;
+      color: #334155;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+
+    table.matrix-table th.sticky-col, table.matrix-table td.sticky-col {
+      position: sticky;
+      left: 0;
+      z-index: 15;
+      background: #fff;
+      text-align: left;
+      padding: 6px 10px;
+      min-width: 215px;
+      max-width: 250px;
+      border-right: 2px solid var(--border-strong);
+    }
+    table.matrix-table thead th.sticky-col {
+      background: #e2e8f0;
+      z-index: 25;
+    }
+
+    .emp-row-info {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .emp-name-wrap {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+    .emp-name {
+      font-weight: 700;
+      font-size: 13px;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .emp-dept-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 1px;
+    }
+    .dept-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+    .vacation-pill {
+      background: #dcfce7;
+      color: #166534;
+      border: 1px solid #86efac;
+      border-radius: 999px;
+      padding: 1px 7px;
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    th.day-col {
+      min-width: 34px;
+      width: 34px;
+      padding: 5px 2px !important;
+    }
+    th.day-col .day-num {
+      display: block;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    th.day-col .day-wd {
+      display: block;
+      font-size: 10px;
+      font-weight: 500;
+      color: var(--text-muted);
+    }
+
+    th.is-weekend { background: var(--weekend-header) !important; }
+    td.is-weekend { background: var(--weekend-bg); }
+    th.is-holiday { background: var(--holiday-header) !important; color: var(--holiday-text) !important; }
+    td.is-holiday { background: var(--holiday-bg); }
+    th.is-today { box-shadow: inset 0 -3px 0 var(--today-ring); }
+
+    td.day-cell {
+      height: 38px;
+      min-width: 34px;
+      position: relative;
+      transition: background 0.1s ease;
+    }
+    td.day-cell.editable {
+      cursor: pointer;
+    }
+    td.day-cell.editable:hover {
+      outline: 2px solid var(--primary);
+      outline-offset: -2px;
+      z-index: 5;
+    }
+
+    .cell-badges {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+    }
+
+    .ev-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 20px;
+      height: 19px;
+      padding: 0 4px;
+      border-radius: 4px;
+      color: #fff;
+      font-weight: 700;
+      font-size: 10.5px;
+      line-height: 1;
+      box-shadow: 0 1px 1px rgba(0,0,0,0.12);
+    }
+
+    .bday-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      line-height: 1;
+    }
+
+    .memo-indicator {
+      position: absolute;
+      top: 1px;
+      right: 1px;
+      width: 0;
+      height: 0;
+      border-style: solid;
+      border-width: 0 7px 7px 0;
+      border-color: transparent #f59e0b transparent transparent;
+    }
+    .group-indicator {
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: #1d4ed8;
+      opacity: 0.78;
+      pointer-events: none;
+    }
+    .series-banner {
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      border-radius: 8px;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+      font-size: 12.5px;
+      color: #1e3a8a;
+    }
+    .series-banner-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+    .series-scope-opts {
+      display: flex;
+      gap: 14px;
+      flex-wrap: wrap;
+      margin-top: 6px;
+      padding-top: 6px;
+      border-top: 1px dashed #93c5fd;
+    }
+
+    /* Floating Memo Tooltip */
+    #memoTooltip {
+      position: fixed;
+      z-index: 9999;
+      background: #0f172a;
+      color: #f8fafc;
+      padding: 8px 11px;
+      border-radius: 8px;
+      font-size: 12px;
+      max-width: 280px;
+      box-shadow: var(--shadow-lg);
+      pointer-events: none;
+      display: none;
+      border: 1px solid #334155;
+      white-space: pre-wrap;
+    }
+    #memoTooltip .tt-title {
+      font-weight: 700;
+      color: #fbbf24;
+      margin-bottom: 3px;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+
+    /* Employee Year View */
+    .year-stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .stat-card {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .stat-card .stat-label {
+      font-size: 12px;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+    .stat-card .stat-val {
+      font-size: 20px;
+      font-weight: 800;
+      color: var(--text);
+    }
+
+    .months-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 14px;
+    }
+    .mini-month {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+      background: #fff;
+    }
+    .mini-month-header {
+      background: #1e293b;
+      color: #fff;
+      padding: 7px 10px;
+      font-weight: 700;
+      font-size: 13px;
+      display: flex;
+      justify-content: space-between;
+    }
+    .mini-cal-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      font-size: 11px;
+    }
+    .mini-wd {
+      background: #f1f5f9;
+      text-align: center;
+      font-weight: 700;
+      padding: 4px 0;
+      color: var(--text-muted);
+      border-bottom: 1px solid var(--border);
+    }
+    .mini-day {
+      min-height: 36px;
+      border-right: 1px solid #f1f5f9;
+      border-bottom: 1px solid #f1f5f9;
+      padding: 2px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      position: relative;
+    }
+    .mini-day.empty { background: #fafafa; }
+    .mini-day.is-weekend { background: var(--weekend-bg); }
+    .mini-day.is-holiday { background: var(--holiday-bg); }
+    .mini-day.editable { cursor: pointer; }
+    .mini-day.editable:hover { outline: 2px solid var(--primary); outline-offset: -2px; z-index: 3; }
+    .mini-day-num {
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--text-muted);
+      align-self: flex-start;
+      padding-left: 2px;
+    }
+
+    /* Dept Filter Chips */
+    .chip-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .filter-chip {
+      border: 1px solid var(--border-strong);
+      background: #fff;
+      border-radius: 999px;
+      padding: 4px 11px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.12s ease;
+    }
+    .filter-chip.active {
+      background: #eff6ff;
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    /* Admin Panels */
+    .admin-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+    }
+    @media (max-width: 1050px) {
+      .admin-grid { grid-template-columns: 1fr; }
+    }
+
+    .section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+    }
+    .section-header h3 {
+      margin: 0;
+      font-size: 15.5px;
+      color: var(--text);
+    }
+
+    table.data-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    table.data-table th, table.data-table td {
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      vertical-align: middle;
+    }
+    table.data-table th {
+      background: #f8fafc;
+      font-weight: 700;
+      color: #475569;
+      font-size: 12px;
+    }
+
+    /* Toggle Switch */
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 38px;
+      height: 20px;
+      vertical-align: middle;
+    }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider {
+      position: absolute;
+      cursor: pointer;
+      inset: 0;
+      background-color: #cbd5e1;
+      transition: 0.2s;
+      border-radius: 999px;
+    }
+    .slider:before {
+      position: absolute;
+      content: "";
+      height: 14px;
+      width: 14px;
+      left: 3px;
+      bottom: 3px;
+      background-color: white;
+      transition: 0.2s;
+      border-radius: 50%;
+    }
+    input:checked + .slider { background-color: #059669; }
+    input:checked + .slider:before { transform: translateX(18px); }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-box {
+      background: #fff;
+      border-radius: 12px;
+      width: 100%;
+      max-width: 560px;
+      max-height: 90vh;
+      overflow-y: auto;
+      box-shadow: var(--shadow-lg);
+      border: 1px solid var(--border);
+    }
+    .modal-box.wide { max-width: 720px; }
+    .modal-header {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .modal-header h3 { margin: 0; font-size: 16px; }
+    .modal-close {
+      border: none;
+      background: transparent;
+      font-size: 20px;
+      cursor: pointer;
+      color: var(--text-muted);
+      line-height: 1;
+    }
+    .modal-body { padding: 16px 18px; }
+    .modal-footer {
+      padding: 12px 18px;
+      border-top: 1px solid var(--border);
+      background: #f8fafc;
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .form-row { margin-bottom: 12px; }
+    .form-row label {
+      display: block;
+      font-weight: 600;
+      font-size: 12.5px;
+      margin-bottom: 4px;
+      color: #334155;
+    }
+    .form-grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .cat-select-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+      gap: 8px;
+    }
+    .cat-option {
+      border: 1px solid var(--border-strong);
+      border-radius: 7px;
+      padding: 7px 9px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      background: #fff;
+      font-size: 12.5px;
+      font-weight: 600;
+    }
+    .cat-option.selected {
+      border-color: var(--primary);
+      background: #eff6ff;
+    }
+
+    .multi-emp-box {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      max-height: 155px;
+      overflow-y: auto;
+      padding: 8px;
+      background: #f8fafc;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+      gap: 5px;
+    }
+    .multi-emp-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      background: #fff;
+      padding: 4px 7px;
+      border-radius: 5px;
+      border: 1px solid var(--border);
+      cursor: pointer;
+    }
+    .emp-picker-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .emp-picker-row {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .emp-picker-input {
+      flex: 1;
+      padding: 6px 10px;
+      border: 1px solid var(--border-strong);
+      border-radius: 6px;
+      font-size: 13px;
+      background: #fff;
+    }
+    .emp-picker-dropdown {
+      position: absolute;
+      top: calc(100% + 2px);
+      left: 0;
+      right: 34px;
+      background: #fff;
+      border: 1px solid var(--border-strong);
+      border-radius: 6px;
+      box-shadow: var(--shadow-md);
+      max-height: 165px;
+      overflow-y: auto;
+      z-index: 120;
+      display: none;
+    }
+    .emp-picker-dropdown.open {
+      display: block;
+    }
+    .emp-picker-option {
+      padding: 6px 10px;
+      font-size: 12.5px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid #f1f5f9;
+    }
+    .emp-picker-option:last-child {
+      border-bottom: none;
+    }
+    .emp-picker-option:hover {
+      background: var(--primary-soft);
+      color: var(--primary);
+    }
+
+    .prio-badge {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 5px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .prio-1 { background: #fee2e2; color: #991b1b; }
+    .prio-2 { background: #fef3c7; color: #92400e; }
+    .prio-3 { background: #e0f2fe; color: #075985; }
+
+    .conflict-card {
+      border: 1px solid var(--border-strong);
+      border-radius: 8px;
+      padding: 10px 12px;
+      margin-bottom: 10px;
+      background: #f8fafc;
+    }
+    .conflict-card.prio1 {
+      border-left: 4px solid #dc2626;
+      background: #fef2f2;
+    }
+    .conflict-card.prio2 {
+      border-left: 4px solid #d97706;
+      background: #fffbeb;
+    }
+    td.day-cell.has-draft, .mini-day.has-draft {
+      background-image: repeating-linear-gradient(
+        -45deg,
+        rgba(245, 158, 11, 0.08),
+        rgba(245, 158, 11, 0.08) 5px,
+        transparent 5px,
+        transparent 10px
+      );
+      box-shadow: inset 0 0 0 1.5px #f59e0b;
+    }
+    .draft-badge-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: #fef3c7;
+      color: #92400e;
+      border: 1px solid #f59e0b;
+      border-radius: 999px;
+      padding: 2px 9px;
+      font-size: 11.5px;
+      font-weight: 700;
+    }
+    .draft-review-card {
+      border: 1px solid #fcd34d;
+      border-left: 4px solid #f59e0b;
+      background: #fffbeb;
+      border-radius: 8px;
+      padding: 10px 12px;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .draft-review-card.is-delete {
+      border-color: #fca5a5;
+      border-left-color: #dc2626;
+      background: #fef2f2;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: #0f172a;
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: var(--shadow-lg);
+      z-index: 200;
+      display: none;
+    }
+
+    /* Print Styles */
+    @media print {
+      @page { size: landscape; margin: 10mm; }
+      body { background: #fff !important; font-size: 11px; }
+      .no-print, .nav-bar, .toolbar, .btn, .modal-backdrop, #memoTooltip, .toast { display: none !important; }
+      .app-header {
+        position: static !important;
+        background: #fff !important;
+        color: #000 !important;
+        border-bottom: 2px solid #000;
+        box-shadow: none !important;
+        padding: 6px 0 !important;
+      }
+      .brand-title span, .header-control, .role-badge { display: none !important; }
+      .logo-slot { border: none !important; background: transparent !important; }
+      .main-container { padding: 8px 0 !important; }
+      .card { border: none !important; box-shadow: none !important; padding: 0 !important; }
+      .matrix-wrapper { overflow: visible !important; border: 1px solid #999 !important; }
+      table.matrix-table th, table.matrix-table td {
+        padding: 2px 1px !important;
+        font-size: 9.5px !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+      .ev-badge, .legend-chip, td.is-weekend, td.is-holiday, th.is-weekend, th.is-holiday {
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Header -->
+  <header class="app-header">
+    <div class="brand-area">
+      <div class="brand-icon">TP</div>
+      <div class="brand-title">
+        <h1>TeamPlaner Pro</h1>
+        <span>Schicht-, Urlaubs- &amp; Abwesenheitsmanagement</span>
+      </div>
+    </div>
+
+    <div class="header-right">
+      <div class="header-control no-print" title="Bundesland für automatische Feiertagsberechnung">
+        <span>Bundesland:</span>
+        <select id="stateSelect"></select>
+      </div>
+
+      <span id="roleBadge" class="role-badge user">👤 Benutzer-Modus</span>
+
+      <button id="btnAdminLogin" class="btn btn-header no-print" onclick="openLoginModal()">🔐 Admin-Login</button>
+      <button id="btnAdminLogout" class="btn btn-header no-print" style="display:none;" onclick="logoutAdmin()">🚪 Abmelden</button>
+
+      <div id="logoSlot" class="logo-slot" title="Firmenlogo">
+        <span id="logoPlaceholder">Firmenlogo</span>
+        <img id="logoImg" alt="Firmenlogo" style="display:none;" />
+      </div>
+      <input type="file" id="logoFileInput" accept="image/*" style="display:none;" />
+    </div>
+  </header>
+
+  <!-- Navigation -->
+  <nav class="nav-bar no-print">
+    <div class="nav-tabs">
+      <button class="nav-tab active" data-view="month" onclick="switchView('month')">📅 Monatsübersicht</button>
+      <button class="nav-tab" data-view="empYear" onclick="switchView('empYear')">👤 Mitarbeiter-Jahr</button>
+      <button class="nav-tab" data-view="vacYear" onclick="switchView('vacYear')">🌴 Gesamt-Urlaubsübersicht</button>
+      <button class="nav-tab" id="tabAdmin" data-view="admin" style="display:none;" onclick="switchView('admin')">⚙️ Mitarbeiter, Kategorien &amp; Rechte</button>
+    </div>
+
+    <div class="nav-actions">
+      <button class="btn" onclick="openSyncModal()" title="Daten aus Safes-Ordner aktualisieren">🔄 Daten laden</button>
+      <button id="btnPendingDrafts" class="btn btn-warning" style="display:none;" onclick="openDraftReviewModal()" title="Offene Mitarbeiter-Entwürfe prüfen & freigeben">⏳ Entwürfe prüfen (<span id="pendingDraftCount">0</span>)</button>
+      <button id="btnSaveSafe" class="btn btn-success" style="display:none;" onclick="saveSafeFile()" title="Aktuellen Stand mit Zeitstempel in Safes speichern">💾 Speichern (Safes)</button>
+      <button id="btnPrintView" class="btn" onclick="window.print()">🖨️ Drucken / PDF</button>
+      <button id="btnExcelExport" class="btn" onclick="exportCurrentViewExcel()">📊 Excel-Export</button>
+    </div>
+  </nav>
+
+  <!-- Main Content -->
+  <main class="main-container">
+    <!-- VIEW 1: MONATSÜBERSICHT -->
+    <section id="view-month" class="view-section">
+      <div class="card">
+        <div class="toolbar">
+          <div class="toolbar-group">
+            <div class="control-group">
+              <label for="monthSelect">Monat:</label>
+              <select id="monthSelect"></select>
+            </div>
+            <div class="control-group">
+              <label for="yearSelect">Jahr:</label>
+              <select id="yearSelect"></select>
+            </div>
+            <button class="btn btn-sm" onclick="jumpToToday()">Heute</button>
+          </div>
+
+          <div class="toolbar-group">
+            <div class="control-group">
+              <label for="monthDeptFilter">Abteilung:</label>
+              <select id="monthDeptFilter"></select>
+            </div>
+            <div class="control-group">
+              <label for="monthSortSelect">Sortierung:</label>
+              <select id="monthSortSelect">
+                <option value="dept_asc">Abteilung (A–Z)</option>
+                <option value="dept_desc">Abteilung (Z–A)</option>
+                <option value="name_asc">Name (A–Z)</option>
+                <option value="name_desc">Name (Z–A)</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div id="monthLegend" class="legend-bar"></div>
+        <div id="monthPrintTitle" style="display:none; font-weight:700; font-size:14px; margin-bottom:8px;"></div>
+
+        <div class="matrix-wrapper">
+          <table class="matrix-table" id="monthMatrixTable"></table>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 2: MITARBEITER-JAHR -->
+    <section id="view-empYear" class="view-section" style="display:none;">
+      <div class="card">
+        <div class="toolbar">
+          <div class="toolbar-group">
+            <div class="control-group">
+              <label for="empYearEmpSelect">Mitarbeiter (aktiv):</label>
+              <select id="empYearEmpSelect"></select>
+            </div>
+            <div class="control-group">
+              <label for="empYearSelect">Jahr:</label>
+              <select id="empYearSelect"></select>
+            </div>
+          </div>
+          <div id="empYearDeptInfo" style="font-weight:600; color:var(--text-muted);"></div>
+        </div>
+
+        <div id="empYearLegend" class="legend-bar"></div>
+        <div id="empYearStats" class="year-stats"></div>
+        <div id="empYearGrid" class="months-grid"></div>
+      </div>
+    </section>
+
+    <!-- VIEW 3: GESAMT-URLAUBSÜBERSICHT -->
+    <section id="view-vacYear" class="view-section" style="display:none;">
+      <div class="card">
+        <div class="toolbar">
+          <div class="toolbar-group">
+            <div class="control-group">
+              <label for="vacYearSelect">Jahr:</label>
+              <select id="vacYearSelect"></select>
+            </div>
+            <div class="control-group">
+              <label for="vacSortSelect">Sortierung:</label>
+              <select id="vacSortSelect">
+                <option value="dept_asc">Abteilung (A–Z)</option>
+                <option value="dept_desc">Abteilung (Z–A)</option>
+                <option value="name_asc">Name (A–Z)</option>
+                <option value="name_desc">Name (Z–A)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="toolbar-group">
+            <span style="font-size:12.5px; font-weight:600; color:var(--text-muted);">Abteilungen:</span>
+            <div id="vacDeptChips" class="chip-group"></div>
+          </div>
+        </div>
+
+        <div id="vacLegend" class="legend-bar"></div>
+
+        <div class="matrix-wrapper">
+          <table class="matrix-table" id="vacMatrixTable"></table>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 4: ADMIN VERWALTUNG -->
+    <section id="view-admin" class="view-section" style="display:none;">
+      <div class="card">
+        <div class="section-header">
+          <h3>🔐 Sicherheit, Server-Pfad &amp; Mitarbeiter-Berechtigungen</h3>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button class="btn btn-sm" onclick="openChangePwModal()">🔑 Admin-Passwort ändern</button>
+            <button class="btn btn-sm" onclick="document.getElementById('logoFileInput').click()">🖼️ Firmenlogo ändern</button>
+            <button class="btn btn-sm" onclick="removeLogo()">🗑️ Logo entfernen</button>
+          </div>
+        </div>
+
+        <div class="admin-grid">
+          <div>
+            <div class="form-row">
+              <label for="safePathInput">Netzwerkpfad für Safes-Ordner (Anzeige &amp; Kopierhilfe):</label>
+              <div style="display:flex; gap:8px;">
+                <input type="text" id="safePathInput" style="flex:1;" onchange="updateSafePath(this.value)" />
+                <button class="btn btn-sm" onclick="copySafePath()">📋 Pfad kopieren</button>
+              </div>
+            </div>
+            <p style="font-size:12px; color:var(--text-muted); margin:6px 0 0;">
+              Hinweis: Ein geändertes Admin-Passwort und das Firmenlogo werden beim Speichern verschlüsselt bzw. eingebettet in der Safe-JSON-Datei abgelegt.
+            </p>
+            <div class="form-row" style="margin-top:12px; padding-top:10px; border-top:1px solid var(--border);">
+              <label for="retentionYearsSelect">🧹 Alte Einträge automatisch bereinigen (abgeschlossene Jahre):</label>
+              <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+                <select id="retentionYearsSelect" style="flex:1; min-width:190px;" onchange="updateRetentionYears(this.value)">
+                  <option value="0">Aus (alle Jahre behalten)</option>
+                  <option value="1">Älter als 1 Jahr (beim Speichern)</option>
+                  <option value="2">Älter als 2 Jahre (beim Speichern)</option>
+                  <option value="3">Älter als 3 Jahre (beim Speichern)</option>
+                </select>
+                <button type="button" class="btn btn-sm" onclick="runCleanupNow()">🧹 Jetzt bereinigen</button>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <label style="font-weight:700; font-size:13px; display:block; margin-bottom:8px;">
+              Rechte für normale Mitarbeiter (ohne Admin-Login):
+            </label>
+            <div style="background:#f8fafc; border:1px solid var(--border); border-radius:8px; padding:10px 12px;">
+              <div style="display:flex; align-items:center; justify-content:space-between; padding-bottom:8px; margin-bottom:8px; border-bottom:1px solid var(--border);">
+                <span style="font-weight:600;">📝 Mitarbeiter dürfen eigene Memos erstellen/bearbeiten</span>
+                <label class="switch">
+                  <input type="checkbox" id="permUserMemo" onchange="toggleUserMemoPerm(this.checked)" />
+                  <span class="slider"></span>
+                </label>
+              </div>
+              <div style="display:flex; align-items:center; justify-content:space-between; padding-bottom:8px; margin-bottom:8px; border-bottom:1px solid var(--border);">
+                <div>
+                  <span style="font-weight:600; display:block;">💾 Mitarbeiter dürfen Änderungen als Entwurf speichern (Freigabe erforderlich)</span>
+                  <small style="color:var(--text-muted); font-size:11.5px;">Erzwingt beim Speichern im Terminfenster erst das Laden der neuesten Safe-Datei und schreibt direkt <code>_ENTWURF.json</code>.</small>
+                </div>
+                <label class="switch">
+                  <input type="checkbox" id="permUserSave" onchange="toggleUserSavePerm(this.checked)" />
+                  <span class="slider"></span>
+                </label>
+              </div>
+              <div style="font-size:12px; font-weight:600; color:var(--text-muted); margin-bottom:6px;">
+                Erlaubte Ereignis-Kategorien für normale Mitarbeiter:
+              </div>
+              <div id="userCatPermList" style="display:grid; grid-template-columns:repeat(auto-fill, minmax(190px, 1fr)); gap:6px;"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="admin-grid">
+        <!-- Mitarbeiter -->
+        <div class="card">
+          <div class="section-header">
+            <h3>👥 Mitarbeiterverwaltung</h3>
+            <button class="btn btn-primary btn-sm" onclick="openEmpModal()">+ Mitarbeiter anlegen</button>
+          </div>
+          <div style="overflow-x:auto;">
+            <table class="data-table" id="adminEmpTable"></table>
+          </div>
+        </div>
+
+        <!-- Abteilungen & Kategorien -->
+        <div>
+          <div class="card">
+            <div class="section-header">
+              <h3>🏢 Abteilungen</h3>
+              <button class="btn btn-primary btn-sm" onclick="openDeptModal()">+ Abteilung</button>
+            </div>
+            <table class="data-table" id="adminDeptTable"></table>
+          </div>
+
+          <div class="card">
+            <div class="section-header">
+              <h3>🏷️ Ereignis-Kategorien &amp; Prioritäten</h3>
+              <button class="btn btn-primary btn-sm" onclick="openCatModal()">+ Kategorie</button>
+            </div>
+            <p style="font-size:12px; color:var(--text-muted); margin-top:0;">
+              <strong>Prio 1:</strong> Blockierend (z. B. Urlaub/Krank) &nbsp;|&nbsp;
+              <strong>Prio 2:</strong> Ersetzbar / Koexistenz nach Rückfrage &nbsp;|&nbsp;
+              <strong>Prio 3:</strong> Darf immer gleichzeitig stehen
+            </p>
+            <div style="overflow-x:auto;">
+              <table class="data-table" id="adminCatTable"></table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Floating Tooltip -->
+  <div id="memoTooltip">
+    <div class="tt-title">📝 Tages-Memo</div>
+    <div id="memoTooltipBody"></div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="toast"></div>
+
+  <!-- MODAL: TERMIN & MEMO BEARBEITEN -->
+  <div id="eventModal" class="modal-backdrop">
+    <div class="modal-box wide">
+      <div class="modal-header">
+        <h3 id="eventModalTitle">Eintrag bearbeiten</h3>
+        <button class="modal-close" onclick="closeModal('eventModal')">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div id="evSyncReloadBanner" style="display:none; background:#fef3c7; border:1px solid #f59e0b; border-left:4px solid #d97706; border-radius:8px; padding:10px 12px; margin-bottom:12px; font-size:12.5px; color:#92400e;">
+          <strong>🔄 Aktueller Datenstand geladen!</strong><br />
+          Wenn alles richtig eingetragen ist, dann klicke jetzt auf <strong>Speichern</strong> zum Übernehmen (es wird direkt eine Entwurfs-Datei für den Admin geschrieben).
+        </div>
+        <div id="evSeriesBanner" class="series-banner" style="display:none;">
+          <div class="series-banner-head">
+            <span id="evSeriesTitle">🔗 Verbund- / Serientermin erkannt</span>
+            <span id="evSeriesBadge" style="font-size:11.5px; background:#dbeafe; padding:2px 8px; border-radius:999px;"></span>
+          </div>
+          <div id="evSeriesMembersInfo" style="font-size:12px; color:#334155;"></div>
+          <div class="series-scope-opts">
+            <label style="display:inline-flex; align-items:center; gap:6px; cursor:pointer; font-weight:600; margin:0;">
+              <input type="radio" name="evEditScope" value="series" checked onchange="onSeriesScopeChange()" />
+              Gesamte Serie / gesamten Team-Verbund bearbeiten
+            </label>
+            <label style="display:inline-flex; align-items:center; gap:6px; cursor:pointer; font-weight:600; margin:0;">
+              <input type="radio" name="evEditScope" value="single" onchange="onSeriesScopeChange()" />
+              Nur diesen Einzeltag für diese Person herauslösen
+            </label>
+          </div>
+        </div>
+
+        <div class="form-grid-2 form-row">
+          <div>
+            <label for="evStartDate">Von Datum:</label>
+            <input type="date" id="evStartDate" style="width:100%;" />
+          </div>
+          <div>
+            <label for="evEndDate">Bis Datum (Zeitraum):</label>
+            <input type="date" id="evEndDate" style="width:100%;" />
+          </div>
+        </div>
+
+        <div class="form-row" style="display:flex; gap:16px; flex-wrap:wrap; font-size:12.5px;">
+          <label style="display:inline-flex; align-items:center; gap:6px; cursor:pointer; font-weight:500;">
+            <input type="checkbox" id="evSkipWeekends" checked /> Wochenenden überspringen
+          </label>
+          <label style="display:inline-flex; align-items:center; gap:6px; cursor:pointer; font-weight:500;">
+            <input type="checkbox" id="evSkipHolidays" checked /> Feiertage überspringen
+          </label>
+        </div>
+
+        <div class="form-row">
+          <label>Kategorien auswählen (Mehrfachauswahl möglich):</label>
+          <div id="evCatCheckboxes" class="cat-select-grid"></div>
+        </div>
+
+        <div class="form-row" id="evTitleSection">
+          <label for="evTitleText">🏷️ Titel / Überschrift (optional):</label>
+          <input type="text" id="evTitleText" style="width:100%;" placeholder="z. B. Kundenauftrag / Projekt" />
+        </div>
+
+        <div class="form-row" id="evMemoSection">
+          <label for="evMemoText">📝 Beschreibung / Notiz für diesen Tag / Zeitraum (Hover-Anzeige):</label>
+          <textarea id="evMemoText" rows="2" style="width:100%;" placeholder="z. B. Hinweise zu Material, Ablauf oder Vertretung..."></textarea>
+        </div>
+
+        <div class="form-row" id="evExtraEmpSection">
+          <label id="evExtraEmpLabel">👥 Weitere Mitarbeiter gleichzeitig mit eintragen (optional):</label>
+          <div id="evExtraEmployees" class="emp-picker-stack"></div>
+          <div id="evAsGroupRow" style="display:none; margin-top:8px; padding:8px 10px; background:#f8fafc; border:1px solid var(--border); border-radius:7px;">
+            <label style="display:inline-flex; align-items:center; gap:7px; cursor:pointer; font-weight:600; margin:0; font-size:12.5px;">
+              <input type="checkbox" id="evAsGroupCheckbox" />
+              🔗 Als Verbund verknüpfen (Punkt im Kalender &amp; gemeinsame Team-Übersicht bei Klick auf einen der Beteiligten)
+            </label>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button id="btnClearDay" class="btn btn-danger" style="margin-right:auto;" onclick="openDeleteDialog()">🗑️ Termin löschen</button>
+        <button class="btn" onclick="closeModal('eventModal')">Abbrechen</button>
+        <button class="btn btn-primary" onclick="initiateSaveEvent()">Speichern</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: KOLLISIONSLÖSUNG -->
+  <div id="conflictModal" class="modal-backdrop">
+    <div class="modal-box wide">
+      <div class="modal-header">
+        <h3>⚠️ Termin-Kollisionen erkannt</h3>
+        <button class="modal-close" onclick="closeModal('conflictModal')">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p style="margin-top:0; font-size:13px; color:#334155;">
+          Bei mindestens einem ausgewählten Mitarbeiter bestehen bereits Einträge im gewählten Zeitraum. Bitte wähle für jeden Konflikt die gewünschte Aktion aus:
+        </p>
+        <div id="conflictList"></div>
+        <div style="margin-top:12px; padding:10px; background:#f1f5f9; border-radius:8px;">
+          <label style="display:flex; align-items:center; gap:8px; font-weight:600; font-size:13px; cursor:pointer;">
+            <input type="checkbox" id="conflictConfirmCheck" />
+            Ich bestätige die ausgewählte Konfliktlösung (inkl. eventueller Überschreibungen oder Doppelbelegungen).
+          </label>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn" onclick="closeModal('conflictModal')">Abbrechen</button>
+        <button class="btn btn-primary" onclick="confirmAndApplyConflicts()">Auswahl übernehmen</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: TERMIN / SERIE / VERBUND LÖSCHEN -->
+  <div id="deleteConfirmModal" class="modal-backdrop">
+    <div class="modal-box" style="max-width:500px;">
+      <div class="modal-header">
+        <h3 id="deleteModalTitle">🗑️ Termin / Serie löschen</h3>
+        <button class="modal-close" onclick="closeModal('deleteConfirmModal')">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p id="deleteModalIntro" style="margin-top:0; font-size:13px; color:#334155;"></p>
+
+        <div id="deleteScopeSection" class="form-row" style="background:#f8fafc; border:1px solid var(--border); border-radius:8px; padding:10px 12px;">
+          <label style="margin-bottom:6px;">📅 Welcher Zeitraum soll gelöscht werden?</label>
+          <div style="display:flex; flex-direction:column; gap:6px; font-size:12.5px;">
+            <label style="display:flex; align-items:center; gap:7px; cursor:pointer; font-weight:600; margin:0;">
+              <input type="radio" name="delTimeScope" value="all" checked />
+              <span id="delScopeAllLabel">Gesamter Serien- / Verbund-Zeitraum</span>
+            </label>
+            <label style="display:flex; align-items:center; gap:7px; cursor:pointer; font-weight:600; margin:0;">
+              <input type="radio" name="delTimeScope" value="single_day" />
+              <span id="delScopeSingleLabel">Nur dieser Einzeltag</span>
+            </label>
+            <label style="display:flex; align-items:center; gap:7px; cursor:pointer; font-weight:600; margin:0;">
+              <input type="radio" name="delTimeScope" value="from_here" />
+              <span id="delScopeFromHereLabel">Ab diesem Tag bis Ende der Serie</span>
+            </label>
+          </div>
+        </div>
+
+        <div id="deleteMembersSection" class="form-row" style="display:none; background:#eff6ff; border:1px solid #bfdbfe; border-radius:8px; padding:10px 12px;">
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:8px;">
+            <label style="margin:0; color:#1e3a8a;">👥 Für welche beteiligten Personen löschen?</label>
+            <button type="button" class="btn btn-sm" onclick="toggleAllDeleteMembers()">Alle auswählen / abwählen</button>
+          </div>
+          <div id="deleteMembersList" style="display:grid; grid-template-columns:repeat(auto-fill, minmax(190px, 1fr)); gap:6px;"></div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn" onclick="closeModal('deleteConfirmModal')">Abbrechen</button>
+        <button class="btn btn-danger" onclick="executeDeleteFromModal()">🗑️ Endgültig löschen</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: MITARBEITER-ENTWÜRFE PRÜFEN & FREIGEBEN -->
+  <div id="draftReviewModal" class="modal-backdrop">
+    <div class="modal-box wide">
+      <div class="modal-header">
+        <h3>⏳ Offene Mitarbeiter-Änderungen (Entwürfe) prüfen</h3>
+        <button class="modal-close" onclick="closeModal('draftReviewModal')">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p style="margin-top:0; font-size:13px; color:#334155;">
+          Folgende Einträge oder Änderungen wurden im Benutzer-Modus gespeichert und sind noch <strong>nicht freigegeben</strong>. Wähle aus, welche Anträge/Änderungen übernommen oder verworfen werden sollen:
+        </p>
+        <div style="display:flex; gap:8px; margin-bottom:10px; flex-wrap:wrap;">
+          <button type="button" class="btn btn-sm" onclick="toggleAllDraftCheckboxes(true)">☑️ Alle auswählen</button>
+          <button type="button" class="btn btn-sm" onclick="toggleAllDraftCheckboxes(false)">☐ Auswahl aufheben</button>
+        </div>
+        <div id="draftReviewList" style="max-height:380px; overflow-y:auto;"></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn" onclick="closeModal('draftReviewModal')">Später entscheiden</button>
+        <button class="btn btn-danger" onclick="rejectSelectedDrafts()">🗑️ Ausgewählte verwerfen</button>
+        <button class="btn btn-success" onclick="approveSelectedDrafts()">✅ Ausgewählte freigeben</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: MITARBEITER -->
+  <div id="empModal" class="modal-backdrop">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 id="empModalTitle">Mitarbeiter bearbeiten</h3>
+        <button class="modal-close" onclick="closeModal('empModal')">&times;</button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="editEmpId" />
+        <div class="form-row">
+          <label for="empNameInput">Vollständiger Name:</label>
+          <input type="text" id="empNameInput" style="width:100%;" placeholder="z. B. Max Mustermann" />
+        </div>
+        <div class="form-grid-2 form-row">
+          <div>
+            <label for="empDeptSelect">Abteilung:</label>
+            <select id="empDeptSelect" style="width:100%;"></select>
+          </div>
+          <div>
+            <label for="empBirthInput">Geburtsdatum:</label>
+            <input type="date" id="empBirthInput" style="width:100%;" />
+          </div>
+        </div>
+        <div class="form-grid-2 form-row">
+          <div>
+            <label for="empVacInput">Jahresurlaubsanspruch (Tage):</label>
+            <input type="number" id="empVacInput" min="0" max="60" value="30" style="width:100%;" />
+          </div>
+          <div style="display:flex; align-items:center; padding-top:20px;">
+            <label style="display:inline-flex; align-items:center; gap:8px; cursor:pointer;">
+              <input type="checkbox" id="empActiveInput" checked /> Aktiv im Unternehmen
+            </label>
+          </div>
+        </div>
+        <div style="background:#f8fafc; border:1px solid var(--border); border-radius:8px; padding:10px 12px; display:flex; flex-direction:column; gap:8px;">
+          <div style="display:flex; align-items:center; justify-content:space-between;">
+            <span style="font-size:13px; font-weight:600;">🎂 Geburtstag im Kalender anzeigen</span>
+            <label class="switch">
+              <input type="checkbox" id="empShowBdayInput" checked />
+              <span class="slider"></span>
+            </label>
+          </div>
+          <div style="display:flex; align-items:center; justify-content:space-between;">
+            <span style="font-size:13px; font-weight:600;">🌴 Urlaubstage im Kalender anzeigen (grüne Zahl neben Name)</span>
+            <label class="switch">
+              <input type="checkbox" id="empShowVacInput" checked />
+              <span class="slider"></span>
+            </label>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn" onclick="closeModal('empModal')">Abbrechen</button>
+        <button class="btn btn-primary" onclick="saveEmployee()">Speichern</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: ABTEILUNG -->
+  <div id="deptModal" class="modal-backdrop">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 id="deptModalTitle">Abteilung bearbeiten</h3>
+        <button class="modal-close" onclick="closeModal('deptModal')">&times;</button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="editDeptId" />
+        <div class="form-row">
+          <label for="deptNameInput">Abteilungsname:</label>
+          <input type="text" id="deptNameInput" style="width:100%;" placeholder="z. B. Technik" />
+        </div>
+        <div class="form-row">
+          <label for="deptColorInput">Kennfarbe:</label>
+          <input type="color" id="deptColorInput" value="#2563eb" style="width:70px; height:36px; padding:2px;" />
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn" onclick="closeModal('deptModal')">Abbrechen</button>
+        <button class="btn btn-primary" onclick="saveDepartment()">Speichern</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: KATEGORIE -->
+  <div id="catModal" class="modal-backdrop">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 id="catModalTitle">Kategorie bearbeiten</h3>
+        <button class="modal-close" onclick="closeModal('catModal')">&times;</button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="editCatId" />
+        <div class="form-grid-2 form-row">
+          <div>
+            <label for="catLabelInput">Langtext (Bezeichnung):</label>
+            <input type="text" id="catLabelInput" style="width:100%;" placeholder="z. B. Urlaub" />
+          </div>
+          <div>
+            <label for="catCodeInput">Kurztext (Buchstabe/Zahl):</label>
+            <input type="text" id="catCodeInput" maxlength="4" style="width:100%;" placeholder="z. B. U" />
+          </div>
+        </div>
+        <div class="form-grid-2 form-row">
+          <div>
+            <label for="catColorInput">Farbe:</label>
+            <input type="color" id="catColorInput" value="#16a34a" style="width:70px; height:36px; padding:2px;" />
+          </div>
+          <div>
+            <label for="catPrioSelect">Kollisions-Priorität:</label>
+            <select id="catPrioSelect" style="width:100%;">
+              <option value="1">Prio 1 – Blockierend (absoluter Vorrang)</option>
+              <option value="2" selected>Prio 2 – Standard (Rückfrage bei Konflikt)</option>
+              <option value="3">Prio 3 – Koexistierend (immer parallel erlaubt)</option>
+            </select>
+          </div>
+        </div>
+        <div style="background:#f8fafc; border:1px solid var(--border); border-radius:8px; padding:10px 12px; display:flex; flex-direction:column; gap:8px;">
+          <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-size:13px;">
+            <input type="checkbox" id="catCountsVacInput" /> Auf Jahresurlaubskontingent anrechnen
+          </label>
+          <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-size:13px;">
+            <input type="checkbox" id="catShowVacOverviewInput" /> In „Gesamt-Urlaubsübersicht“ einblenden
+          </label>
+          <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-size:13px;">
+            <input type="checkbox" id="catUserAllowedInput" /> Normale Mitarbeiter dürfen diese Kategorie selbst eintragen
+          </label>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn" onclick="closeModal('catModal')">Abbrechen</button>
+        <button class="btn btn-primary" onclick="saveCategory()">Speichern</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: ADMIN LOGIN -->
+  <div id="loginModal" class="modal-backdrop">
+    <div class="modal-box" style="max-width:400px;">
+      <div class="modal-header">
+        <h3>🔐 Admin-Anmeldung</h3>
+        <button class="modal-close" onclick="closeModal('loginModal')">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-row">
+          <label for="adminPwInput">Admin-Passwort:</label>
+          <input type="password" id="adminPwInput" style="width:100%;" placeholder="Passwort eingeben..." onkeydown="if(event.key==='Enter') submitAdminLogin()" />
+        </div>
+        <p id="loginHintText" style="font-size:12px; color:var(--text-muted); margin:0;"></p>
+      </div>
+      <div class="modal-footer">
+        <button class="btn" onclick="closeModal('loginModal')">Abbrechen</button>
+        <button class="btn btn-primary" onclick="submitAdminLogin()">Anmelden</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: PASSWORT ÄNDERN -->
+  <div id="changePwModal" class="modal-backdrop">
+    <div class="modal-box" style="max-width:420px;">
+      <div class="modal-header">
+        <h3>🔑 Admin-Passwort ändern</h3>
+        <button class="modal-close" onclick="closeModal('changePwModal')">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-row">
+          <label for="oldPwInput">Aktuelles Passwort:</label>
+          <input type="password" id="oldPwInput" style="width:100%;" />
+        </div>
+        <div class="form-row">
+          <label for="newPwInput1">Neues Passwort (min. 4 Zeichen):</label>
+          <input type="password" id="newPwInput1" style="width:100%;" />
+        </div>
+        <div class="form-row">
+          <label for="newPwInput2">Neues Passwort wiederholen:</label>
+          <input type="password" id="newPwInput2" style="width:100%;" />
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn" onclick="closeModal('changePwModal')">Abbrechen</button>
+        <button class="btn btn-primary" onclick="submitPasswordChange()">Passwort speichern</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: DATEN LADEN / SAFES SYNCHRONISATION -->
+  <div id="syncModal" class="modal-backdrop">
+    <div class="modal-box" style="max-width:520px;">
+      <div class="modal-header">
+        <h3>🔄 Aktuellen Datenstand laden (Safes)</h3>
+        <button class="modal-close" onclick="closeModal('syncModal')">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p style="margin-top:0; font-size:13px;">
+          Um sicherzustellen, dass alle Mitarbeiter auf dem neuesten Stand arbeiten, lade bitte die aktuellste Datei aus dem gemeinsamen Safes-Ordner:
+        </p>
+        <div style="background:#f1f5f9; border:1px solid var(--border-strong); border-radius:8px; padding:9px 12px; margin-bottom:14px; display:flex; align-items:center; justify-content:space-between; gap:8px;">
+          <code id="syncPathDisplay" style="font-size:12px; word-break:break-all;">K:\Dateien\Planer\Safes</code>
+          <button class="btn btn-sm" onclick="copySafePath()">📋 Pfad kopieren</button>
+        </div>
+
+        <div style="display:flex; flex-direction:column; gap:10px;">
+          <button class="btn btn-primary" onclick="loadLatestFromFolder()">📂 Safes-Ordner wählen (lädt automatisch neueste Datei)</button>
+          <button class="btn" onclick="document.getElementById('singleJsonInput').click()">📄 Einzelne Safe-JSON-Datei auswählen</button>
+          <input type="file" id="singleJsonInput" accept=".json" style="display:none;" onchange="handleSingleJsonFile(event)" />
+        </div>
+        <p id="lastSyncInfo" style="font-size:12px; color:var(--text-muted); margin-top:12px; margin-bottom:0;"></p>
+      </div>
+      <div class="modal-footer">
+        <button class="btn" onclick="closeModal('syncModal')">Später / Schließen</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "teamplaner_pro_state_v6";
+    const DEFAULT_ADMIN_HASH = "240be518fabd2724ddb6f04eeb1da5967448d7e831c08c8fa822809f74c720a9"; // SHA-256("admin123")
+
+    const GERMAN_STATES = [
+      { code: "BW", name: "Baden-Württemberg" },
+      { code: "BY", name: "Bayern" },
+      { code: "BE", name: "Berlin" },
+      { code: "BB", name: "Brandenburg" },
+      { code: "HB", name: "Bremen" },
+      { code: "HH", name: "Hamburg" },
+      { code: "HE", name: "Hessen" },
+      { code: "MV", name: "Mecklenburg-Vorpommern" },
+      { code: "NI", name: "Niedersachsen" },
+      { code: "NW", name: "Nordrhein-Westfalen" },
+      { code: "RP", name: "Rheinland-Pfalz" },
+      { code: "SL", name: "Saarland" },
+      { code: "SN", name: "Sachsen" },
+      { code: "ST", name: "Sachsen-Anhalt" },
+      { code: "SH", name: "Schleswig-Holstein" },
+      { code: "TH", name: "Thüringen" }
+    ];
+
+    const MONTHS_DE = [
+      "Januar", "Februar", "März", "April", "Mai", "Juni",
+      "Juli", "August", "September", "Oktober", "November", "Dezember"
+    ];
+    const WEEKDAYS_SHORT = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"];
+    const WEEKDAYS_MON = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"];
+
+    let isAdmin = false;
+    let currentView = "month";
+    let selectedState = localStorage.getItem("teamplaner_bundesland") || "SN";
+    let selectedVacDepts = new Set();
+    let pendingEventSubmission = null;
+    let modalTargetEmpId = null;
+
+    function createDefaultData() {
+      const y = new Date().getFullYear();
+      return {
+        adminPasswordHash: DEFAULT_ADMIN_HASH,
+        isCustomPasswordSet: false,
+        safeFolderPath: "K:\Dateien\Planer\Safes",
+        logoDataUrl: "",
+        lastSavedAt: null,
+        userCanCreateMemo: false,
+        userCanSaveSafe: false,
+        pendingDrafts: [],
+        autoCleanupYears: 2,
+        departments: [
+          { id: "dept_tech", name: "Technik", color: "#2563eb" },
+          { id: "dept_sales", name: "Verkauf", color: "#059669" },
+          { id: "dept_warehouse", name: "Lager", color: "#d97706" }
+        ],
+        categories: [
+          { id: "cat_f", label: "Frühschicht", code: "F", color: "#2563eb", prio: 2, countsAsVacation: false, showInVacOverview: false, userAllowed: false },
+          { id: "cat_s", label: "Spätschicht", code: "S", color: "#7c3aed", prio: 2, countsAsVacation: false, showInVacOverview: false, userAllowed: false },
+          { id: "cat_u", label: "Urlaub", code: "U", color: "#16a34a", prio: 1, countsAsVacation: true, showInVacOverview: true, userAllowed: false },
+          { id: "cat_k", label: "Krank", code: "K", color: "#dc2626", prio: 1, countsAsVacation: false, showInVacOverview: false, userAllowed: false },
+          { id: "cat_ua", label: "Urlaubsantrag", code: "UA", color: "#0d9488", prio: 2, countsAsVacation: false, showInVacOverview: true, userAllowed: true },
+          { id: "cat_in", label: "Intern / Termin", code: "I", color: "#0284c7", prio: 3, countsAsVacation: false, showInVacOverview: false, userAllowed: true }
+        ],
+        employees: [
+          { id: "emp_1", name: "Hans Günther", deptId: "dept_tech", birthday: `${y - 34}-05-14`, active: true, vacationDays: 30, showBirthday: true, showVacationDays: true },
+          { id: "emp_2", name: "Christian Kopf", deptId: "dept_tech", birthday: `${y - 29}-09-22`, active: true, vacationDays: 28, showBirthday: true, showVacationDays: true },
+          { id: "emp_3", name: "Susann Engel", deptId: "dept_sales", birthday: `${y - 31}-03-08`, active: true, vacationDays: 30, showBirthday: true, showVacationDays: true },
+          { id: "emp_4", name: "Markus Weber", deptId: "dept_warehouse", birthday: `${y - 41}-11-19`, active: true, vacationDays: 30, showBirthday: true, showVacationDays: true },
+          { id: "emp_5", name: "Elena Richter (ehem.)", deptId: "dept_sales", birthday: `${y - 27}-07-02`, active: false, vacationDays: 28, showBirthday: false, showVacationDays: false }
+        ],
+        entries: {}, // key: "empId|YYYY-MM-DD" => { cats: ["cat_f"], memo: "...", seriesId?: "ser_..." }
+        series: {}   // key: "ser_..." => { id, startDate, endDate, skipWeekends, skipHolidays, empIds: [], catIds: [], memo: "" }
+      };
+    }
+
+    let appData = loadInitialData();
+
+    function loadInitialData() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          return migrateData(parsed);
+        }
+      } catch (e) {
+        console.warn("Konnte lokalen Speicher nicht lesen:", e);
+      }
+      return createDefaultData();
+    }
+
+    function migrateData(d) {
+      const def = createDefaultData();
+      const merged = { ...def, ...d };
+      merged.departments = Array.isArray(d.departments) ? d.departments : def.departments;
+      merged.categories = (Array.isArray(d.categories) ? d.categories : def.categories).map(c => ({
+        prio: 2,
+        countsAsVacation: false,
+        showInVacOverview: false,
+        userAllowed: false,
+        ...c
+      }));
+      merged.employees = (Array.isArray(d.employees) ? d.employees : def.employees).map(e => ({
+        active: true,
+        vacationDays: 30,
+        showBirthday: true,
+        showVacationDays: true,
+        ...e
+      }));
+      merged.autoCleanupYears = typeof d.autoCleanupYears === "number" ? d.autoCleanupYears : 2;
+      merged.userCanSaveSafe = Boolean(d.userCanSaveSafe);
+      merged.pendingDrafts = Array.isArray(d.pendingDrafts) ? d.pendingDrafts : [];
+      merged.entries = d.entries || {};
+      merged.series = d.series || {};
+      return merged;
+    }
+
+    let vacDaysCache = { version: 0, map: new Map() };
+    let dataVersion = 1;
+
+    function invalidateDataCache() {
+      dataVersion++;
+    }
+
+    function persistLocal() {
+      invalidateDataCache();
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
+      } catch (e) {
+        console.warn("LocalStorage Voll:", e);
+        showToast("⚠️ Lokaler Browser-Speicher voll – bitte über 'Speichern (Safes)' sichern oder alte Jahre bereinigen.");
+      }
+    }
+
+    async function sha256Hex(str) {
+      if (window.crypto && window.crypto.subtle) {
+        const buf = new TextEncoder().encode(str);
+        const hash = await crypto.subtle.digest("SHA-256", buf);
+        return Array.from(new Uint8Array(hash)).map(b => b.toString(16).padStart(2, "0")).join("");
+      }
+      // Fallback-Hash falls file:// ohne subtle crypto
+      let h = 2166136261;
+      for (let i = 0; i < str.length; i++) {
+        h ^= str.charCodeAt(i);
+        h = Math.imul(h, 16777619);
+      }
+      return "fallback_" + (h >>> 0).toString(16);
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.style.display = "block";
+      clearTimeout(el._timer);
+      el._timer = setTimeout(() => { el.style.display = "none"; }, 3200);
+    }
+
+    function openModal(id) {
+      document.getElementById(id).classList.add("open");
+    }
+    function closeModal(id) {
+      document.getElementById(id).classList.remove("open");
+    }
+
+    /* ==================== FEIERTAGSBERECHNUNG (DEUTSCHLAND) ==================== */
+    const holidayCache = {};
+    function getEasterSunday(year) {
+      const a = year % 19;
+      const b = Math.floor(year / 100);
+      const c = year % 100;
+      const d = Math.floor(b / 4);
+      const e = b % 4;
+      const f = Math.floor((b + 8) / 25);
+      const g = Math.floor((b - f + 1) / 3);
+      const h = (19 * a + b - d - g + 15) % 30;
+      const i = Math.floor(c / 4);
+      const k = c % 4;
+      const l = (32 + 2 * e + 2 * i - h - k) % 7;
+      const m = Math.floor((a + 11 * h + 22 * l) / 451);
+      const month = Math.floor((h + l - 7 * m + 114) / 31);
+      const day = ((h + l - 7 * m + 114) % 31) + 1;
+      return new Date(year, month - 1, day);
+    }
+
+    function addDays(date, days) {
+      const res = new Date(date.getFullYear(), date.getMonth(), date.getDate() + days);
+      return res;
+    }
+
+    function formatDateISO(d) {
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, "0");
+      const day = String(d.getDate()).padStart(2, "0");
+      return `${y}-${m}-${day}`;
+    }
+
+    function getHolidaysForYearAndState(year, state) {
+      const key = `${year}_${state}`;
+      if (holidayCache[key]) return holidayCache[key];
+
+      const map = {};
+      const add = (dt, name) => { map[formatDateISO(dt)] = name; };
+
+      // Bundesweite Feiertage
+      add(new Date(year, 0, 1), "Neujahr");
+      add(new Date(year, 4, 1), "Tag der Arbeit");
+      add(new Date(year, 9, 3), "Tag der Deutschen Einheit");
+      add(new Date(year, 11, 25), "1. Weihnachtstag");
+      add(new Date(year, 11, 26), "2. Weihnachtstag");
+
+      const easter = getEasterSunday(year);
+      add(addDays(easter, -2), "Karfreitag");
+      add(addDays(easter, 1), "Ostermontag");
+      add(addDays(easter, 39), "Christi Himmelfahrt");
+      add(addDays(easter, 50), "Pfingstmontag");
+
+      // Landesspezifische Feiertage
+      if (["BW", "BY", "ST"].includes(state)) add(new Date(year, 0, 6), "Heilige Drei Könige");
+      if (["BE", "MV"].includes(state)) add(new Date(year, 2, 8), "Internationaler Frauentag");
+      if (state === "BB") add(easter, "Ostersonntag");
+      if (state === "BB") add(addDays(easter, 49), "Pfingstsonntag");
+      if (["BW", "BY", "HE", "NW", "RP", "SL"].includes(state)) add(addDays(easter, 60), "Fronleichnam");
+      if (state === "SL") add(new Date(year, 7, 15), "Mariä Himmelfahrt");
+      if (state === "TH") add(new Date(year, 8, 20), "Weltkindertag");
+      if (["BB", "HB", "HH", "MV", "NI", "SN", "ST", "SH", "TH"].includes(state)) add(new Date(year, 9, 31), "Reformationstag");
+      if (["BW", "BY", "NW", "RP", "SL"].includes(state)) add(new Date(year, 10, 1), "Allerheiligen");
+      if (state === "SN") {
+        // Buß- und Bettag: Mittwoch vor dem 23. November
+        const nov23 = new Date(year, 10, 23);
+        const diff = (nov23.getDay() + 4) % 7;
+        add(addDays(nov23, -(diff === 0 ? 7 : diff)), "Buß- und Bettag");
+      }
+
+      holidayCache[key] = map;
+      return map;
+    }
+
+    /* ==================== INITIALISIERUNG & UI STEUERUNG ==================== */
+    function initUI() {
+      // Bundesland Select
+      const stSel = document.getElementById("stateSelect");
+      stSel.innerHTML = GERMAN_STATES.map(s =>
+        `<option value="${s.code}" ${s.code === selectedState ? "selected" : ""}>${s.name}</option>`
+      ).join("");
+      stSel.addEventListener("change", () => {
+        selectedState = stSel.value;
+        localStorage.setItem("teamplaner_bundesland", selectedState);
+        renderAllViews();
+      });
+
+      // Monat & Jahr Selectors
+      const now = new Date();
+      const mSel = document.getElementById("monthSelect");
+      mSel.innerHTML = MONTHS_DE.map((m, idx) =>
+        `<option value="${idx}" ${idx === now.getMonth() ? "selected" : ""}>${m}</option>`
+      ).join("");
+      mSel.addEventListener("change", renderMonthView);
+
+      const years = [];
+      for (let y = now.getFullYear() - 2; y <= now.getFullYear() + 4; y++) years.push(y);
+      ["yearSelect", "empYearSelect", "vacYearSelect"].forEach(id => {
+        const el = document.getElementById(id);
+        el.innerHTML = years.map(y =>
+          `<option value="${y}" ${y === now.getFullYear() ? "selected" : ""}>${y}</option>`
+        ).join("");
+      });
+      document.getElementById("yearSelect").addEventListener("change", renderMonthView);
+      document.getElementById("monthDeptFilter").addEventListener("change", renderMonthView);
+      document.getElementById("monthSortSelect").addEventListener("change", renderMonthView);
+      document.getElementById("empYearEmpSelect").addEventListener("change", renderEmpYearView);
+      document.getElementById("empYearSelect").addEventListener("change", renderEmpYearView);
+      document.getElementById("vacYearSelect").addEventListener("change", renderVacYearView);
+      document.getElementById("vacSortSelect").addEventListener("change", renderVacYearView);
+
+      // Logo Upload Handler
+      const logoSlot = document.getElementById("logoSlot");
+      logoSlot.addEventListener("click", () => {
+        if (isAdmin) document.getElementById("logoFileInput").click();
+      });
+      document.getElementById("logoFileInput").addEventListener("change", handleLogoUpload);
+
+      // Schließe Mitarbeiter-Suchdropdown bei Klick außerhalb
+      document.addEventListener("click", e => {
+        if (!e.target.closest(".emp-picker-row")) {
+          document.querySelectorAll(".emp-picker-dropdown").forEach(d => d.classList.remove("open"));
+        }
+      });
+
+      // Memo Hover Tooltip
+      document.addEventListener("mousemove", e => {
+        const target = e.target.closest("[data-memo]");
+        const tt = document.getElementById("memoTooltip");
+        if (target && target.getAttribute("data-memo")) {
+          document.getElementById("memoTooltipBody").textContent = target.getAttribute("data-memo");
+          tt.style.display = "block";
+          const x = Math.min(window.innerWidth - 300, e.clientX + 14);
+          const y = Math.min(window.innerHeight - 100, e.clientY + 14);
+          tt.style.left = Math.max(8, x) + "px";
+          tt.style.top = Math.max(8, y) + "px";
+        } else {
+          tt.style.display = "none";
+        }
+      });
+
+      selectedVacDepts = new Set(appData.departments.map(d => d.id));
+      updateRoleUI();
+      updateLogoDisplay();
+      renderAllViews();
+
+      // Automatische Aktualisierungsabfrage beim Öffnen
+      openSyncModal();
+    }
+
+    function switchView(view) {
+      if (view === "admin" && !isAdmin) return;
+      currentView = view;
+      document.querySelectorAll(".nav-tab").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.view === view);
+      });
+      document.querySelectorAll(".view-section").forEach(sec => {
+        sec.style.display = sec.id === `view-${view}` ? "block" : "none";
+      });
+      const showExport = view !== "admin";
+      document.getElementById("btnPrintView").style.display = showExport ? "inline-flex" : "none";
+      document.getElementById("btnExcelExport").style.display = showExport ? "inline-flex" : "none";
+      renderAllViews();
+    }
+
+    function jumpToToday() {
+      const now = new Date();
+      document.getElementById("monthSelect").value = now.getMonth();
+      document.getElementById("yearSelect").value = now.getFullYear();
+      renderMonthView();
+    }
+
+    function canUserEditAnything() {
+      if (isAdmin) return true;
+      if (appData.userCanCreateMemo) return true;
+      return appData.categories.some(c => c.userAllowed);
+    }
+
+    function updateRoleUI() {
+      const badge = document.getElementById("roleBadge");
+      const btnLogin = document.getElementById("btnAdminLogin");
+      const btnLogout = document.getElementById("btnAdminLogout");
+      const tabAdmin = document.getElementById("tabAdmin");
+      const btnSave = document.getElementById("btnSaveSafe");
+      const btnPending = document.getElementById("btnPendingDrafts");
+      const logoSlot = document.getElementById("logoSlot");
+      const draftCount = Array.isArray(appData.pendingDrafts) ? appData.pendingDrafts.length : 0;
+      const countSpan = document.getElementById("pendingDraftCount");
+      if (countSpan) countSpan.textContent = String(draftCount);
+
+      if (isAdmin) {
+        badge.className = "role-badge admin";
+        badge.textContent = "🛡️ Admin-Modus";
+        btnLogin.style.display = "none";
+        btnLogout.style.display = "inline-flex";
+        tabAdmin.style.display = "inline-flex";
+        btnSave.style.display = "inline-flex";
+        btnPending.style.display = draftCount > 0 ? "inline-flex" : "none";
+        logoSlot.classList.add("admin-clickable");
+        logoSlot.title = "Klicken, um Firmenlogo hochzuladen";
+      } else {
+        badge.className = "role-badge user";
+        badge.textContent = "👤 Benutzer-Modus";
+        btnLogin.style.display = "inline-flex";
+        btnLogout.style.display = "none";
+        tabAdmin.style.display = "none";
+        btnSave.style.display = "none";
+        btnPending.style.display = "none";
+        logoSlot.classList.remove("admin-clickable");
+        logoSlot.title = "Firmenlogo";
+        if (currentView === "admin") switchView("month");
+      }
+    }
+
+    function updateLogoDisplay() {
+      const img = document.getElementById("logoImg");
+      const ph = document.getElementById("logoPlaceholder");
+      if (appData.logoDataUrl) {
+        img.src = appData.logoDataUrl;
+        img.style.display = "block";
+        ph.style.display = "none";
+      } else {
+        img.style.display = "none";
+        ph.style.display = "block";
+      }
+    }
+
+    function handleLogoUpload(e) {
+      const file = e.target.files[0];
+      if (!file || !isAdmin) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        appData.logoDataUrl = ev.target.result;
+        persistLocal();
+        updateLogoDisplay();
+        showToast("Firmenlogo aktualisiert (wird beim Speichern in Safe-JSON eingebettet).");
+      };
+      reader.readAsDataURL(file);
+      e.target.value = "";
+    }
+
+    function removeLogo() {
+      if (!isAdmin) return;
+      appData.logoDataUrl = "";
+      persistLocal();
+      updateLogoDisplay();
+      showToast("Firmenlogo entfernt.");
+    }
+
+    /* ==================== ADMIN AUTH & PASSWORT ==================== */
+    function openLoginModal() {
+      document.getElementById("adminPwInput").value = "";
+      document.getElementById("loginHintText").textContent = appData.isCustomPasswordSet
+        ? "Es wurde bereits ein individuelles Admin-Passwort hinterlegt."
+        : "Standardpasswort bei Ersteinrichtung: admin123";
+      openModal("loginModal");
+      setTimeout(() => document.getElementById("adminPwInput").focus(), 60);
+    }
+
+    async function submitAdminLogin() {
+      const pw = document.getElementById("adminPwInput").value;
+      const hash = await sha256Hex(pw);
+      const valid = appData.isCustomPasswordSet
+        ? (hash === appData.adminPasswordHash)
+        : (hash === appData.adminPasswordHash || pw === "admin123");
+
+      if (valid) {
+        isAdmin = true;
+        closeModal("loginModal");
+        updateRoleUI();
+        renderAllViews();
+        const openDrafts = Array.isArray(appData.pendingDrafts) ? appData.pendingDrafts.length : 0;
+        if (openDrafts > 0) {
+          showToast(`Angemeldet – ${openDrafts} offene Mitarbeiter-Änderung(en) warten auf Freigabe!`);
+          openDraftReviewModal();
+        } else {
+          showToast("Erfolgreich als Admin angemeldet.");
+        }
+      } else {
+        alert("Falsches Admin-Passwort!");
+      }
+    }
+
+    function logoutAdmin() {
+      isAdmin = false;
+      updateRoleUI();
+      renderAllViews();
+      showToast("Abgemeldet. Benutzer-Modus aktiv.");
+    }
+
+    function openChangePwModal() {
+      document.getElementById("oldPwInput").value = "";
+      document.getElementById("newPwInput1").value = "";
+      document.getElementById("newPwInput2").value = "";
+      openModal("changePwModal");
+    }
+
+    async function submitPasswordChange() {
+      const oldPw = document.getElementById("oldPwInput").value;
+      const p1 = document.getElementById("newPwInput1").value;
+      const p2 = document.getElementById("newPwInput2").value;
+
+      const oldHash = await sha256Hex(oldPw);
+      const oldValid = appData.isCustomPasswordSet
+        ? (oldHash === appData.adminPasswordHash)
+        : (oldHash === appData.adminPasswordHash || oldPw === "admin123");
+
+      if (!oldValid) {
+        alert("Das aktuelle Passwort ist nicht korrekt.");
+        return;
+      }
+      if (p1.length < 4) {
+        alert("Das neue Passwort muss mindestens 4 Zeichen lang sein.");
+        return;
+      }
+      if (p1 !== p2) {
+        alert("Die beiden neuen Passwörter stimmen nicht überein.");
+        return;
+      }
+
+      appData.adminPasswordHash = await sha256Hex(p1);
+      appData.isCustomPasswordSet = true;
+      persistLocal();
+      closeModal("changePwModal");
+      showToast("Admin-Passwort geändert! Bitte jetzt über 'Speichern (Safes)' sichern.");
+    }
+
+    /* ==================== SAFES SPEICHERN & LADEN ==================== */
+    function updateSafePath(val) {
+      appData.safeFolderPath = val.trim() || "K:\Dateien\Planer\Safes";
+      persistLocal();
+      document.getElementById("syncPathDisplay").textContent = appData.safeFolderPath;
+    }
+
+    function copySafePath() {
+      const path = appData.safeFolderPath || "K:\Dateien\Planer\Safes";
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(path).then(() => showToast("Pfad in Zwischenablage kopiert: " + path));
+      } else {
+        prompt("Pfad kopieren:", path);
+      }
+    }
+
+    function openSyncModal() {
+      document.getElementById("syncPathDisplay").textContent = appData.safeFolderPath || "K:\Dateien\Planer\Safes";
+      document.getElementById("lastSyncInfo").textContent = appData.lastSavedAt
+        ? `Aktuell geladener Stand vom: ${appData.lastSavedAt}`
+        : "Aktuell ist der lokale Browser-Zwischenstand geladen.";
+      openModal("syncModal");
+    }
+
+    function cleanupOldRecords(yearsToKeep) {
+      const keep = parseInt(yearsToKeep, 10);
+      if (!keep || keep <= 0) return { removedEntries: 0, removedSeries: 0, cutoffYear: null };
+
+      const currentYear = new Date().getFullYear();
+      const cutoffYear = currentYear - keep; // z. B. 2026 - 2 = 2024 -> alles vor 2024 (2023 und älter) wird gelöscht
+
+      let removedEntries = 0;
+      for (const key of Object.keys(appData.entries)) {
+        const pipeIdx = key.indexOf("|");
+        if (pipeIdx === -1) continue;
+        const entryYear = parseInt(key.slice(pipeIdx + 1, pipeIdx + 5), 10);
+        if (!isNaN(entryYear) && entryYear < cutoffYear) {
+          delete appData.entries[key];
+          removedEntries++;
+        }
+      }
+
+      let removedSeries = 0;
+      if (appData.series) {
+        const activeSeriesIds = new Set();
+        for (const entry of Object.values(appData.entries)) {
+          if (entry && entry.seriesId) activeSeriesIds.add(entry.seriesId);
+        }
+        for (const [sid, ser] of Object.entries(appData.series)) {
+          const endYear = ser && ser.endDate ? parseInt(ser.endDate.slice(0, 4), 10) : NaN;
+          if ((!isNaN(endYear) && endYear < cutoffYear) || !activeSeriesIds.has(sid)) {
+            delete appData.series[sid];
+            removedSeries++;
+          }
+        }
+      }
+
+      return { removedEntries, removedSeries, cutoffYear };
+    }
+
+    function updateRetentionYears(val) {
+      appData.autoCleanupYears = parseInt(val, 10) || 0;
+      persistLocal();
+      showToast(appData.autoCleanupYears > 0
+        ? `Automatische Bereinigung aktiv: Einträge älter als ${appData.autoCleanupYears} Jahr(e) werden beim Speichern entfernt.`
+        : "Automatische Bereinigung deaktiviert.");
+    }
+
+    function runCleanupNow() {
+      if (!isAdmin) return;
+      const keep = parseInt(document.getElementById("retentionYearsSelect").value, 10) || 2;
+      const res = cleanupOldRecords(keep);
+      persistLocal();
+      renderAllViews();
+      showToast(res.removedEntries > 0 || res.removedSeries > 0
+        ? `Bereinigt: ${res.removedEntries} alte Tageseinträge & ${res.removedSeries} Serien (vor ${res.cutoffYear}) entfernt.`
+        : `Keine Einträge vor ${res.cutoffYear} vorhanden.`);
+    }
+
+    function formatHumanReadableDraftSummary(draft) {
+      const empNames = (draft.empIds || [])
+        .map(id => appData.employees.find(e => e.id === id)?.name || id)
+        .filter(Boolean);
+      const whoText = empNames.length > 1
+        ? `${empNames.slice(0, -1).join(", ")} und ${empNames[empNames.length - 1]}`
+        : (empNames[0] || "Unbekannter Mitarbeiter");
+
+      const startDe = formatDateDE(draft.startDate);
+      const endDe = formatDateDE(draft.endDate || draft.startDate);
+      const whenText = (!draft.endDate || draft.startDate === draft.endDate)
+        ? `am ${startDe}`
+        : `vom ${startDe} bis ${endDe}`;
+
+      const catLabels = (draft.catIds || [])
+        .map(cid => getCatById(cid)?.label)
+        .filter(Boolean);
+      const whatText = catLabels.length > 0
+        ? catLabels.join(", ")
+        : (draft.title ? `Termin „${draft.title}“` : (draft.memo ? "eine Notiz / Memo" : "einen Eintrag"));
+
+      if (draft.action === "delete") {
+        const verb = empNames.length > 1 ? "möchten" : "möchte";
+        return `${whoText} ${verb} ${whenText} den Eintrag (${whatText}) löschen.`;
+      }
+
+      const verb = empNames.length > 1 ? "möchten" : "möchte";
+      // Natürliche Formulierung je nach Kategorie (z. B. "will ... Urlaub nehmen" oder "... eintragen")
+      const lowerWhat = whatText.toLowerCase();
+      let phrase = `${whatText} eintragen`;
+      if (lowerWhat.includes("urlaub")) {
+        phrase = `${whatText} nehmen`;
+      } else if (lowerWhat.includes("krank")) {
+        phrase = `${whatText} melden`;
+      } else if (lowerWhat.includes("schicht")) {
+        phrase = `für ${whatText} eingetragen werden`;
+      }
+      return `${whoText} ${verb} ${whenText} ${phrase}.`;
+    }
+
+    function recordUserDraftAction({ action, empIds, startDate, endDate, dates, catIds, title, memo, snapshots }) {
+      if (isAdmin) return;
+      if (!Array.isArray(appData.pendingDrafts)) appData.pendingDrafts = [];
+      const now = new Date();
+      const pad = n => String(n).padStart(2, "0");
+      const createdAt = `${pad(now.getDate())}.${pad(now.getMonth() + 1)}.${now.getFullYear()} ${pad(now.getHours())}:${pad(now.getMinutes())}`;
+
+      const draft = {
+        id: "draft_" + Date.now() + "_" + Math.floor(Math.random() * 1000),
+        action, // "upsert" | "delete"
+        createdAt,
+        empIds: [...empIds],
+        startDate,
+        endDate: endDate || startDate,
+        dates: [...dates],
+        catIds: [...(catIds || [])],
+        title: title || "",
+        memo: memo || "",
+        snapshots: snapshots || {} // key "empId|iso" => vorheriger Zustand (oder null)
+      };
+      draft.summaryText = formatHumanReadableDraftSummary(draft);
+      appData.pendingDrafts.push(draft);
+
+      // Markiere betroffene Zellen als Entwurf, solange noch nicht vom Admin freigegeben
+      for (const eid of empIds) {
+        for (const iso of dates) {
+          const k = `${eid}|${iso}`;
+          if (appData.entries[k]) {
+            appData.entries[k].isDraft = true;
+          }
+        }
+      }
+      updateRoleUI();
+    }
+
+    function captureCellSnapshots(empIds, dates) {
+      const snaps = {};
+      for (const eid of empIds) {
+        for (const iso of dates) {
+          const k = `${eid}|${iso}`;
+          snaps[k] = appData.entries[k] ? JSON.parse(JSON.stringify(appData.entries[k])) : null;
+        }
+      }
+      return snaps;
+    }
+
+    async function saveUserDraftSafeFile() {
+      if (isAdmin) return false;
+      if (!appData.userCanSaveSafe) {
+        alert("Das Speichern durch Mitarbeiter ist aktuell vom Admin deaktiviert.");
+        return false;
+      }
+      const now = new Date();
+      const pad = n => String(n).padStart(2, "0");
+      const stamp = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}_${pad(now.getHours())}-${pad(now.getMinutes())}-${pad(now.getSeconds())}`;
+      const filename = `Planer_Safe_${stamp}_ENTWURF.json`;
+
+      const prevLastSaved = appData.lastSavedAt;
+      appData.lastSavedAt = `${pad(now.getDate())}.${pad(now.getMonth() + 1)}.${now.getFullYear()} ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())} (Mitarbeiter-Entwurf)`;
+      const jsonStr = JSON.stringify(appData, null, 2);
+
+      if (window.showSaveFilePicker) {
+        try {
+          const handle = await window.showSaveFilePicker({
+            suggestedName: filename,
+            types: [{ description: "TeamPlaner Entwurf JSON", accept: { "application/json": [".json"] } }]
+          });
+          const writable = await handle.createWritable();
+          await writable.write(jsonStr);
+          await writable.close();
+          persistLocal();
+          showToast(`Entwurf direkt gespeichert: ${filename} (wartet auf Admin-Freigabe)`);
+          return true;
+        } catch (err) {
+          appData.lastSavedAt = prevLastSaved;
+          if (err.name === "AbortError") return false;
+        }
+      }
+
+      const blob = new Blob([jsonStr], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      a.click();
+      URL.revokeObjectURL(url);
+      persistLocal();
+      showToast(`Entwurf heruntergeladen: ${filename} (bitte in ${appData.safeFolderPath} ablegen)`);
+      return true;
+    }
+
+    function openDraftReviewModal() {
+      if (!isAdmin) return;
+      const drafts = Array.isArray(appData.pendingDrafts) ? appData.pendingDrafts : [];
+      const listEl = document.getElementById("draftReviewList");
+      if (!drafts.length) {
+        listEl.innerHTML = `<p style="color:var(--text-muted); font-size:13px;">Keine offenen Mitarbeiter-Entwürfe vorhanden.</p>`;
+      } else {
+        listEl.innerHTML = drafts.map((d, idx) => {
+          const text = d.summaryText || formatHumanReadableDraftSummary(d);
+          const extraNote = (d.title || d.memo)
+            ? `<div style="font-size:12px; color:#475569; margin-top:4px; background:#fff; padding:4px 8px; border-radius:5px; border:1px solid #e2e8f0;">
+                ${d.title ? `<strong>Titel:</strong> ${escapeHtml(d.title)} ` : ""}
+                ${d.memo ? `<strong>Notiz:</strong> ${escapeHtml(d.memo)}` : ""}
+               </div>`
+            : "";
+          return `
+            <label class="draft-review-card ${d.action === "delete" ? "is-delete" : ""}" style="cursor:pointer;">
+              <div style="display:flex; align-items:flex-start; gap:9px; flex:1;">
+                <input type="checkbox" name="draftReviewChoice" value="${escapeHtml(d.id)}" checked style="margin-top:3px;" />
+                <div>
+                  <div style="font-weight:700; font-size:13.5px; color:#0f172a;">
+                    ${idx + 1}. ${escapeHtml(text)}
+                  </div>
+                  <div style="font-size:11.5px; color:var(--text-muted); margin-top:2px;">
+                    Erfasst am ${escapeHtml(d.createdAt || "unbekannt")} &nbsp;|&nbsp; ${d.action === "delete" ? "🗑️ Lösch-Antrag" : "➕ Neuer / geänderter Eintrag"}
+                  </div>
+                  ${extraNote}
+                </div>
+              </div>
+            </label>
+          `;
+        }).join("");
+      }
+      openModal("draftReviewModal");
+    }
+
+    function toggleAllDraftCheckboxes(state) {
+      document.querySelectorAll('input[name="draftReviewChoice"]').forEach(cb => { cb.checked = state; });
+    }
+
+    function clearDraftFlagsIfNoPending() {
+      const remainingKeys = new Set();
+      for (const d of (appData.pendingDrafts || [])) {
+        for (const eid of (d.empIds || [])) {
+          for (const iso of (d.dates || [])) {
+            remainingKeys.add(`${eid}|${iso}`);
+          }
+        }
+      }
+      for (const [k, entry] of Object.entries(appData.entries)) {
+        if (entry && entry.isDraft && !remainingKeys.has(k)) {
+          delete entry.isDraft;
+        }
+      }
+    }
+
+    function approveSelectedDrafts() {
+      if (!isAdmin) return;
+      const selectedIds = new Set(Array.from(document.querySelectorAll('input[name="draftReviewChoice"]:checked')).map(cb => cb.value));
+      if (!selectedIds.size) {
+        alert("Bitte wähle mindestens einen Eintrag aus.");
+        return;
+      }
+
+      appData.pendingDrafts = (appData.pendingDrafts || []).filter(d => !selectedIds.has(d.id));
+      clearDraftFlagsIfNoPending();
+
+      persistLocal();
+      updateRoleUI();
+      renderAllViews();
+      if ((appData.pendingDrafts || []).length === 0) {
+        closeModal("draftReviewModal");
+      } else {
+        openDraftReviewModal();
+      }
+      showToast(`${selectedIds.size} Mitarbeiter-Eintrag/Einträge freigegeben! Bitte danach regulär 'Speichern (Safes)' ausführen.`);
+    }
+
+    function rejectSelectedDrafts() {
+      if (!isAdmin) return;
+      const selectedIds = new Set(Array.from(document.querySelectorAll('input[name="draftReviewChoice"]:checked')).map(cb => cb.value));
+      if (!selectedIds.size) {
+        alert("Bitte wähle mindestens einen Eintrag zum Verwerfen aus.");
+        return;
+      }
+      if (!confirm(`Sollen ${selectedIds.size} ausgewählte Mitarbeiter-Änderung(en) wirklich verworfen und auf den vorherigen Stand zurückgesetzt werden?`)) return;
+
+      // Rückwärts anwenden, damit ältere Snapshots sauber wiederhergestellt werden
+      const toReject = (appData.pendingDrafts || []).filter(d => selectedIds.has(d.id)).reverse();
+      for (const d of toReject) {
+        const snaps = d.snapshots || {};
+        for (const [cellKey, prevVal] of Object.entries(snaps)) {
+          if (prevVal === null) {
+            delete appData.entries[cellKey];
+          } else {
+            appData.entries[cellKey] = prevVal;
+          }
+        }
+      }
+
+      appData.pendingDrafts = (appData.pendingDrafts || []).filter(d => !selectedIds.has(d.id));
+      clearDraftFlagsIfNoPending();
+
+      persistLocal();
+      updateRoleUI();
+      renderAllViews();
+      if ((appData.pendingDrafts || []).length === 0) {
+        closeModal("draftReviewModal");
+      } else {
+        openDraftReviewModal();
+      }
+      showToast(`${selectedIds.size} Mitarbeiter-Änderung(en) verworfen und zurückgesetzt.`);
+    }
+
+    async function saveSafeFile() {
+      if (!isAdmin) return;
+      const cleanupRes = cleanupOldRecords(appData.autoCleanupYears);
+      const now = new Date();
+      const pad = n => String(n).padStart(2, "0");
+      const stamp = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}_${pad(now.getHours())}-${pad(now.getMinutes())}-${pad(now.getSeconds())}`;
+      const filename = `Planer_Safe_${stamp}.json`;
+
+      appData.lastSavedAt = `${pad(now.getDate())}.${pad(now.getMonth() + 1)}.${now.getFullYear()} ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+      persistLocal();
+
+      const jsonStr = JSON.stringify(appData, null, 2);
+
+      // Versuche File System Access API (direkte Ordnerwahl), sonst klassischer Download
+      if (window.showSaveFilePicker) {
+        try {
+          const handle = await window.showSaveFilePicker({
+            suggestedName: filename,
+            types: [{ description: "TeamPlaner Safe JSON", accept: { "application/json": [".json"] } }]
+          });
+          const writable = await handle.createWritable();
+          await writable.write(jsonStr);
+          await writable.close();
+          showToast(cleanupRes.removedEntries > 0
+            ? `Gespeichert: ${filename} (${cleanupRes.removedEntries} alte Einträge vor ${cleanupRes.cutoffYear} bereinigt)`
+            : `Gespeichert: ${filename}`);
+          return;
+        } catch (err) {
+          if (err.name === "AbortError") return;
+        }
+      }
+
+      const blob = new Blob([jsonStr], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast(cleanupRes.removedEntries > 0
+        ? `Datei heruntergeladen: ${filename} (${cleanupRes.removedEntries} alte Einträge vor ${cleanupRes.cutoffYear} bereinigt)`
+        : `Datei heruntergeladen: ${filename} (bitte in ${appData.safeFolderPath} ablegen)`);
+    }
+
+    async function pickAndLoadLatestSafeFile() {
+      if (window.showDirectoryPicker) {
+        try {
+          const dirHandle = await window.showDirectoryPicker();
+          let latestFile = null;
+          let latestTime = 0;
+
+          for await (const entry of dirHandle.values()) {
+            if (entry.kind === "file" && entry.name.toLowerCase().endsWith(".json")) {
+              const file = await entry.getFile();
+              const score = extractTimestampScore(entry.name, file.lastModified);
+              if (score >= latestTime) {
+                latestTime = score;
+                latestFile = file;
+              }
+            }
+          }
+
+          if (!latestFile) {
+            alert("In dem gewählten Ordner wurde keine .json-Safe-Datei gefunden.");
+            return false;
+          }
+          const text = await latestFile.text();
+          return applyLoadedJson(text, latestFile.name);
+        } catch (err) {
+          if (err.name === "AbortError") return false;
+        }
+      }
+
+      return await new Promise(resolve => {
+        const inp = document.createElement("input");
+        inp.type = "file";
+        inp.accept = ".json";
+        inp.multiple = true;
+        let settled = false;
+        const finish = val => { if (!settled) { settled = true; resolve(val); } };
+        inp.onchange = async e => {
+          const files = Array.from(e.target.files || []);
+          if (!files.length) { finish(false); return; }
+          files.sort((a, b) => extractTimestampScore(b.name, b.lastModified) - extractTimestampScore(a.name, a.lastModified));
+          const newest = files[0];
+          const text = await newest.text();
+          finish(applyLoadedJson(text, newest.name));
+        };
+        window.addEventListener("focus", () => setTimeout(() => finish(false), 400), { once: true });
+        inp.click();
+      });
+    }
+
+    async function loadLatestFromFolder() {
+      if (window.showDirectoryPicker) {
+        try {
+          const dirHandle = await window.showDirectoryPicker();
+          let latestFile = null;
+          let latestTime = 0;
+
+          for await (const entry of dirHandle.values()) {
+            if (entry.kind === "file" && entry.name.toLowerCase().endsWith(".json")) {
+              const file = await entry.getFile();
+              // Vergleiche Dateinamen-Zeitstempel oder lastModified
+              const score = extractTimestampScore(entry.name, file.lastModified);
+              if (score >= latestTime) {
+                latestTime = score;
+                latestFile = file;
+              }
+            }
+          }
+
+          if (!latestFile) {
+            alert("In dem gewählten Ordner wurde keine .json-Safe-Datei gefunden.");
+            return;
+          }
+          const text = await latestFile.text();
+          applyLoadedJson(text, latestFile.name);
+          closeModal("syncModal");
+          return;
+        } catch (err) {
+          if (err.name === "AbortError") return;
+        }
+      }
+      // Fallback für Browser ohne showDirectoryPicker: Mehrfach-Dateiauswahl
+      const inp = document.createElement("input");
+      inp.type = "file";
+      inp.accept = ".json";
+      inp.multiple = true;
+      inp.onchange = async e => {
+        const files = Array.from(e.target.files || []);
+        if (!files.length) return;
+        files.sort((a, b) => extractTimestampScore(b.name, b.lastModified) - extractTimestampScore(a.name, a.lastModified));
+        const newest = files[0];
+        const text = await newest.text();
+        applyLoadedJson(text, newest.name);
+        closeModal("syncModal");
+      };
+      inp.click();
+    }
+
+    function extractTimestampScore(name, fallbackMs) {
+      const m = name.match(/(\d{4})-(\d{2})-(\d{2})_(\d{2})-(\d{2})-(\d{2})/);
+      if (m) {
+        return new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +m[6]).getTime();
+      }
+      return fallbackMs || 0;
+    }
+
+    function handleSingleJsonFile(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        applyLoadedJson(ev.target.result, file.name);
+        closeModal("syncModal");
+      };
+      reader.readAsText(file);
+      e.target.value = "";
+    }
+
+    function applyLoadedJson(jsonText, filename) {
+      try {
+        const parsed = JSON.parse(jsonText);
+        appData = migrateData(parsed);
+        persistLocal();
+        selectedVacDepts = new Set(appData.departments.map(d => d.id));
+        updateRoleUI();
+        updateLogoDisplay();
+        renderAllViews();
+        showToast(`Daten erfolgreich geladen aus: ${filename}`);
+        return true;
+      } catch (e) {
+        alert("Fehler beim Laden der JSON-Datei: Ungültiges Format.");
+        return false;
+      }
+    }
+
+    /* ==================== HILFSFUNKTIONEN ==================== */
+    function getDeptById(id) {
+      return appData.departments.find(d => d.id === id) || { id: "", name: "Ohne Abteilung", color: "#64748b" };
+    }
+    function getCatById(id) {
+      return appData.categories.find(c => c.id === id);
+    }
+
+    function sortEmployees(list, mode) {
+      return [...list].sort((a, b) => {
+        const deptA = getDeptById(a.deptId).name;
+        const deptB = getDeptById(b.deptId).name;
+        if (mode === "name_asc") return a.name.localeCompare(b.name, "de");
+        if (mode === "name_desc") return b.name.localeCompare(a.name, "de");
+        if (mode === "dept_desc") {
+          const c = deptB.localeCompare(deptA, "de");
+          return c !== 0 ? c : a.name.localeCompare(b.name, "de");
+        }
+        // dept_asc default
+        const c = deptA.localeCompare(deptB, "de");
+        return c !== 0 ? c : a.name.localeCompare(b.name, "de");
+      });
+    }
+
+    function getRemainingVacationDays(emp, year) {
+      if (vacDaysCache.version !== dataVersion) {
+        const vacCatIds = new Set(appData.categories.filter(c => c.countsAsVacation).map(c => c.id));
+        const usedByEmpYear = new Map();
+        for (const [k, entry] of Object.entries(appData.entries)) {
+          if (!entry || !Array.isArray(entry.cats) || !entry.cats.some(cid => vacCatIds.has(cid))) continue;
+          const pipeIdx = k.indexOf("|");
+          if (pipeIdx === -1) continue;
+          const empKey = k.slice(0, pipeIdx);
+          const yrStr = k.slice(pipeIdx + 1, pipeIdx + 5);
+          const mapKey = `${empKey}|${yrStr}`;
+          usedByEmpYear.set(mapKey, (usedByEmpYear.get(mapKey) || 0) + 1);
+        }
+        vacDaysCache = { version: dataVersion, map: usedByEmpYear };
+      }
+      const used = vacDaysCache.map.get(`${emp.id}|${year}`) || 0;
+      return (Number(emp.vacationDays) || 0) - used;
+    }
+
+    function isEmployeeBirthdayOn(emp, monthIndex, day) {
+      if (!emp.showBirthday || !emp.birthday) return false;
+      const parts = emp.birthday.split("-");
+      if (parts.length !== 3) return false;
+      return (parseInt(parts[1], 10) - 1 === monthIndex) && (parseInt(parts[2], 10) === day);
+    }
+
+    function renderLegend(containerId, onlyVacOverview = false) {
+      const box = document.getElementById(containerId);
+      const cats = onlyVacOverview
+        ? appData.categories.filter(c => c.showInVacOverview)
+        : appData.categories;
+
+      let html = cats.map(c => `
+        <span class="legend-item">
+          <span class="legend-chip" style="background:${c.color};">${escapeHtml(c.code)}</span>
+          <span>${escapeHtml(c.label)}</span>
+        </span>
+      `).join("");
+
+      html += `
+        <span class="legend-item"><span>🎂</span><span>Geburtstag</span></span>
+        <span class="legend-item"><span style="display:inline-block;width:14px;height:14px;background:var(--weekend-bg);border:1px solid #cbd5e1;border-radius:3px;"></span><span>Wochenende</span></span>
+        <span class="legend-item"><span style="display:inline-block;width:14px;height:14px;background:var(--holiday-bg);border:1px solid #fcd34d;border-radius:3px;"></span><span>Feiertag</span></span>
+        <span class="legend-item"><span style="display:inline-block;width:0;height:0;border-style:solid;border-width:0 9px 9px 0;border-color:transparent #f59e0b transparent transparent;"></span><span>Memo (Hover)</span></span>
+      `;
+      box.innerHTML = html;
+    }
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function countSeriesActiveDays(serObj) {
+      if (!serObj || !serObj.startDate) return 0;
+      return getDatesBetween(
+        serObj.startDate,
+        serObj.endDate || serObj.startDate,
+        serObj.skipWeekends !== false,
+        serObj.skipHolidays !== false
+      ).length;
+    }
+
+    function formatSeriesSpanText(serObj) {
+      if (!serObj || !serObj.startDate) return "";
+      const activeDays = countSeriesActiveDays(serObj);
+      const endStr = serObj.endDate || serObj.startDate;
+      if (activeDays <= 1 && endStr === serObj.startDate) return "";
+      const rangeStr = `${formatDateDE(serObj.startDate)} – ${formatDateDE(endStr)}`;
+      return activeDays > 1 ? `${rangeStr} (${activeDays} Tage)` : rangeStr;
+    }
+
+    function buildHoverTooltipText(empId, entry) {
+      if (!entry) return "";
+      const serObj = (entry.seriesId && appData.series) ? appData.series[entry.seriesId] : null;
+      const isTeamGroup = Boolean(serObj && serObj.isGroup && Array.isArray(serObj.empIds) && serObj.empIds.length >= 2);
+      const isSingleSeries = Boolean(serObj && !isTeamGroup);
+
+      const title = (entry.title || (serObj && serObj.groupTitle) || "").trim();
+      const desc = (entry.memo || (serObj && serObj.groupDesc) || "").trim();
+      const lines = [];
+
+      if (title) {
+        lines.push(title);
+      }
+      if (desc) {
+        lines.push(desc);
+      }
+
+      if (isTeamGroup) {
+        const spanText = formatSeriesSpanText(serObj);
+        if (spanText) {
+          lines.push(`Zeitraum: ${spanText}`);
+        }
+        const memberNames = serObj.empIds
+          .map(id => appData.employees.find(x => x.id === id)?.name)
+          .filter(Boolean);
+        if (memberNames.length) {
+          lines.push(`Beteiligte: ${memberNames.join(", ")}`);
+        }
+      } else if (isSingleSeries) {
+        const spanText = formatSeriesSpanText(serObj);
+        if (spanText) {
+          lines.push(`Serie: ${spanText}`);
+        }
+      }
+
+      if (entry.isDraft) {
+        lines.unshift("⏳ ENTWURF (wartet auf Admin-Freigabe)");
+      }
+      return lines.join("\n");
+    }
+
+    function renderAllViews() {
+      if (currentView === "month") renderMonthView();
+      else if (currentView === "empYear") renderEmpYearView();
+      else if (currentView === "vacYear") renderVacYearView();
+      else if (currentView === "admin" && isAdmin) renderAdminView();
+    }
+
+    /* ==================== VIEW 1: MONATSÜBERSICHT ==================== */
+    function renderMonthView() {
+      const month = parseInt(document.getElementById("monthSelect").value, 10);
+      const year = parseInt(document.getElementById("yearSelect").value, 10);
+      const deptFilterSel = document.getElementById("monthDeptFilter");
+      const currentDeptFilter = deptFilterSel.value || "ALL";
+
+      deptFilterSel.innerHTML = `<option value="ALL">Alle Abteilungen</option>` +
+        appData.departments.map(d => `<option value="${d.id}" ${d.id === currentDeptFilter ? "selected" : ""}>${escapeHtml(d.name)}</option>`).join("");
+
+      renderLegend("monthLegend", false);
+      document.getElementById("monthPrintTitle").textContent = `Monatsübersicht – ${MONTHS_DE[month]} ${year}`;
+
+      const daysInMonth = new Date(year, month + 1, 0).getDate();
+      const holidays = getHolidaysForYearAndState(year, selectedState);
+      const todayIso = formatDateISO(new Date());
+      const editable = canUserEditAnything();
+
+      let emps = appData.employees.filter(e => e.active);
+      if (currentDeptFilter !== "ALL") {
+        emps = emps.filter(e => e.deptId === currentDeptFilter);
+      }
+      emps = sortEmployees(emps, document.getElementById("monthSortSelect").value);
+
+      let thead = `<thead><tr><th class="sticky-col">Mitarbeiter / Abteilung</th>`;
+      for (let d = 1; d <= daysInMonth; d++) {
+        const dt = new Date(year, month, d);
+        const iso = formatDateISO(dt);
+        const wd = dt.getDay();
+        const isWe = wd === 0 || wd === 6;
+        const holName = holidays[iso];
+        const cls = ["day-col", isWe ? "is-weekend" : "", holName ? "is-holiday" : "", iso === todayIso ? "is-today" : ""].filter(Boolean).join(" ");
+        thead += `<th class="${cls}" title="${holName ? escapeHtml(holName) : ""}">
+          <span class="day-num">${d}</span>
+          <span class="day-wd">${WEEKDAYS_SHORT[wd]}</span>
+        </th>`;
+      }
+      thead += `</tr></thead>`;
+
+      let tbody = `<tbody>`;
+      if (!emps.length) {
+        tbody += `<tr><td colspan="${daysInMonth + 1}" style="padding:20px; color:var(--text-muted);">Keine aktiven Mitarbeiter für diesen Filter gefunden.</td></tr>`;
+      } else {
+        for (const emp of emps) {
+          const dept = getDeptById(emp.deptId);
+          const remVac = getRemainingVacationDays(emp, year);
+          tbody += `<tr><td class="sticky-col">
+            <div class="emp-row-info">
+              <div class="emp-name-wrap">
+                <span class="emp-name">${escapeHtml(emp.name)}</span>
+                <span class="emp-dept-tag"><span class="dept-dot" style="background:${dept.color};"></span>${escapeHtml(dept.name)}</span>
+              </div>
+              ${emp.showVacationDays ? `<span class="vacation-pill" title="Resturlaub ${year}">${remVac} U</span>` : ""}
+            </div>
+          </td>`;
+
+          for (let d = 1; d <= daysInMonth; d++) {
+            const dt = new Date(year, month, d);
+            const iso = formatDateISO(dt);
+            const wd = dt.getDay();
+            const isWe = wd === 0 || wd === 6;
+            const holName = holidays[iso];
+            const entry = appData.entries[`${emp.id}|${iso}`];
+            const isBday = isEmployeeBirthdayOn(emp, month, d);
+
+            let badgesHtml = "";
+            if (entry && Array.isArray(entry.cats)) {
+              for (const cid of entry.cats) {
+                const cat = getCatById(cid);
+                if (cat) {
+                  badgesHtml += `<span class="ev-badge" style="background:${cat.color};" title="${escapeHtml(cat.label)}">${escapeHtml(cat.code)}</span>`;
+                }
+              }
+            }
+            if (isBday) {
+              badgesHtml += `<span class="bday-badge" title="Geburtstag von ${escapeHtml(emp.name)}">🎂</span>`;
+            }
+
+            const serObj = (entry && entry.seriesId && appData.series) ? appData.series[entry.seriesId] : null;
+            const isTeamGroup = Boolean(serObj && serObj.isGroup && Array.isArray(serObj.empIds) && serObj.empIds.length >= 2);
+            const hoverText = buildHoverTooltipText(emp.id, entry);
+            const hasMemo = Boolean(hoverText);
+            const cellCls = ["day-cell", isWe ? "is-weekend" : "", holName ? "is-holiday" : "", editable ? "editable" : "", (entry && entry.isDraft) ? "has-draft" : ""].filter(Boolean).join(" ");
+            const memoAttr = hasMemo ? `data-memo="${escapeHtml(hoverText)}"` : "";
+            const clickAttr = editable ? `onclick="openEventModal('${emp.id}', '${iso}')"` : "";
+
+            tbody += `<td class="${cellCls}" ${memoAttr} ${clickAttr}>
+              ${isTeamGroup ? `<span class="group-indicator" title="${escapeHtml((serObj.groupTitle ? serObj.groupTitle + " – " : "") + "Team-Verbund (" + serObj.empIds.length + " Personen)")}"></span>` : ""}
+              ${hasMemo ? `<span class="memo-indicator"></span>` : ""}
+              <div class="cell-badges">${badgesHtml}</div>
+            </td>`;
+          }
+          tbody += `</tr>`;
+        }
+      }
+      tbody += `</tbody>`;
+
+      document.getElementById("monthMatrixTable").innerHTML = thead + tbody;
+    }
+
+    /* ==================== VIEW 2: MITARBEITER-JAHRESÜBERSICHT ==================== */
+    function renderEmpYearView() {
+      const empSel = document.getElementById("empYearEmpSelect");
+      const activeEmps = sortEmployees(appData.employees.filter(e => e.active), "name_asc");
+      const prevVal = empSel.value;
+
+      empSel.innerHTML = activeEmps.map(e =>
+        `<option value="${e.id}" ${e.id === prevVal ? "selected" : ""}>${escapeHtml(e.name)}</option>`
+      ).join("");
+
+      renderLegend("empYearLegend", false);
+
+      const empId = empSel.value;
+      const year = parseInt(document.getElementById("empYearSelect").value, 10);
+      const emp = activeEmps.find(e => e.id === empId);
+
+      if (!emp) {
+        document.getElementById("empYearStats").innerHTML = "";
+        document.getElementById("empYearGrid").innerHTML = "<p>Keine aktiven Mitarbeiter vorhanden.</p>";
+        return;
+      }
+
+      const dept = getDeptById(emp.deptId);
+      document.getElementById("empYearDeptInfo").innerHTML =
+        `<span class="dept-dot" style="background:${dept.color};"></span> Abteilung: <strong>${escapeHtml(dept.name)}</strong>`;
+
+      // Statistiken berechnen
+      const counts = {};
+      appData.categories.forEach(c => counts[c.id] = 0);
+      const prefix = `${emp.id}|${year}-`;
+      for (const [k, entry] of Object.entries(appData.entries)) {
+        if (k.startsWith(prefix) && entry && Array.isArray(entry.cats)) {
+          entry.cats.forEach(cid => {
+            if (counts[cid] !== undefined) counts[cid]++;
+          });
+        }
+      }
+
+      const remVac = getRemainingVacationDays(emp, year);
+      let statsHtml = emp.showVacationDays ? `
+        <div class="stat-card">
+          <div><div class="stat-label">Resturlaub ${year}</div><div class="stat-val" style="color:#16a34a;">${remVac} / ${emp.vacationDays}</div></div>
+          <span style="font-size:22px;">🌴</span>
+        </div>` : "";
+
+      appData.categories.forEach(c => {
+        statsHtml += `
+          <div class="stat-card">
+            <div><div class="stat-label">${escapeHtml(c.label)}</div><div class="stat-val">${counts[c.id]}</div></div>
+            <span class="legend-chip" style="background:${c.color};">${escapeHtml(c.code)}</span>
+          </div>`;
+      });
+      document.getElementById("empYearStats").innerHTML = statsHtml;
+
+      const holidays = getHolidaysForYearAndState(year, selectedState);
+      const editable = canUserEditAnything();
+      let gridHtml = "";
+
+      for (let m = 0; m < 12; m++) {
+        const firstDay = new Date(year, m, 1);
+        const daysInMonth = new Date(year, m + 1, 0).getDate();
+        const startOffset = (firstDay.getDay() + 6) % 7; // Mo=0 .. So=6
+
+        gridHtml += `<div class="mini-month">
+          <div class="mini-month-header"><span>${MONTHS_DE[m]}</span><span>${year}</span></div>
+          <div class="mini-cal-grid">
+            ${WEEKDAYS_MON.map(w => `<div class="mini-wd">${w}</div>`).join("")}`;
+
+        for (let i = 0; i < startOffset; i++) {
+          gridHtml += `<div class="mini-day empty"></div>`;
+        }
+
+        for (let d = 1; d <= daysInMonth; d++) {
+          const dt = new Date(year, m, d);
+          const iso = formatDateISO(dt);
+          const wd = dt.getDay();
+          const isWe = wd === 0 || wd === 6;
+          const holName = holidays[iso];
+          const entry = appData.entries[`${emp.id}|${iso}`];
+          const isBday = isEmployeeBirthdayOn(emp, m, d);
+
+          let badges = "";
+          if (entry && Array.isArray(entry.cats)) {
+            entry.cats.forEach(cid => {
+              const cat = getCatById(cid);
+              if (cat) badges += `<span class="ev-badge" style="background:${cat.color}; font-size:9px; height:15px; min-width:15px;">${escapeHtml(cat.code)}</span>`;
+            });
+          }
+          if (isBday) badges += `<span style="font-size:10px;">🎂</span>`;
+
+          const serObj = (entry && entry.seriesId && appData.series) ? appData.series[entry.seriesId] : null;
+          const isTeamGroup = Boolean(serObj && serObj.isGroup && Array.isArray(serObj.empIds) && serObj.empIds.length >= 2);
+          const hoverText = buildHoverTooltipText(emp.id, entry);
+          const hasMemo = Boolean(hoverText);
+          const cls = ["mini-day", isWe ? "is-weekend" : "", holName ? "is-holiday" : "", editable ? "editable" : "", (entry && entry.isDraft) ? "has-draft" : ""].filter(Boolean).join(" ");
+          const memoAttr = hasMemo ? `data-memo="${escapeHtml(hoverText)}"` : "";
+          const clickAttr = editable ? `onclick="openEventModal('${emp.id}', '${iso}')"` : "";
+
+          gridHtml += `<div class="${cls}" ${memoAttr} ${clickAttr} title="${holName ? escapeHtml(holName) : ""}">
+            ${isTeamGroup ? `<span class="group-indicator" title="${escapeHtml((serObj.groupTitle ? serObj.groupTitle + " – " : "") + "Team-Verbund (" + serObj.empIds.length + " Personen)")}"></span>` : ""}
+            ${hasMemo ? `<span class="memo-indicator"></span>` : ""}
+            <span class="mini-day-num">${d}</span>
+            <div class="cell-badges">${badges}</div>
+          </div>`;
+        }
+        gridHtml += `</div></div>`;
+      }
+      document.getElementById("empYearGrid").innerHTML = gridHtml;
+    }
+
+    /* ==================== VIEW 3: GESAMT-URLAUBSÜBERSICHT ==================== */
+    function renderVacYearView() {
+      const year = parseInt(document.getElementById("vacYearSelect").value, 10);
+      renderLegend("vacLegend", true);
+
+      // Abteilungs-Filterchips
+      const chipsBox = document.getElementById("vacDeptChips");
+      chipsBox.innerHTML = `<button class="filter-chip ${selectedVacDepts.size === appData.departments.length ? "active" : ""}" onclick="toggleAllVacDepts()">Alle</button>` +
+        appData.departments.map(d => {
+          const active = selectedVacDepts.has(d.id);
+          return `<button class="filter-chip ${active ? "active" : ""}" onclick="toggleVacDept('${d.id}')">
+            <span class="dept-dot" style="background:${d.color};"></span>${escapeHtml(d.name)}
+          </button>`;
+        }).join("");
+
+      const visibleCatsMap = new Map(appData.categories.filter(c => c.showInVacOverview).map(c => [c.id, c]));
+      const holidays = getHolidaysForYearAndState(year, selectedState);
+
+      let emps = appData.employees.filter(e => e.active && selectedVacDepts.has(e.deptId));
+      emps = sortEmployees(emps, document.getElementById("vacSortSelect").value);
+
+      // Alle 365/366 Tage des Jahres als kompakte Matrix
+      const allDays = [];
+      for (let m = 0; m < 12; m++) {
+        const dim = new Date(year, m + 1, 0).getDate();
+        for (let d = 1; d <= dim; d++) {
+          allDays.push(new Date(year, m, d));
+        }
+      }
+
+      let thead = `<thead><tr><th class="sticky-col" rowspan="2">Mitarbeiter / Abteilung</th>`;
+      for (let m = 0; m < 12; m++) {
+        const dim = new Date(year, m + 1, 0).getDate();
+        thead += `<th colspan="${dim}" style="background:#1e293b; color:#fff; border-right:2px solid #64748b;">${MONTHS_DE[m]}</th>`;
+      }
+      thead += `</tr><tr>`;
+      allDays.forEach(dt => {
+        const iso = formatDateISO(dt);
+        const isWe = dt.getDay() === 0 || dt.getDay() === 6;
+        const hol = holidays[iso];
+        thead += `<th class="${isWe ? "is-weekend" : ""} ${hol ? "is-holiday" : ""}" style="min-width:20px; font-size:9.5px; padding:2px 1px;" title="${hol ? escapeHtml(hol) : ""}">${dt.getDate()}</th>`;
+      });
+      thead += `</tr></thead>`;
+
+      const dayMeta = allDays.map(dt => {
+        const iso = formatDateISO(dt);
+        return {
+          iso,
+          isWe: dt.getDay() === 0 || dt.getDay() === 6,
+          hol: holidays[iso]
+        };
+      });
+      const rows = [`<tbody>`];
+      if (!emps.length) {
+        rows.push(`<tr><td colspan="${allDays.length + 1}" style="padding:18px; color:var(--text-muted);">Keine Mitarbeiter für die gewählten Abteilungen aktiv.</td></tr>`);
+      } else {
+        for (const emp of emps) {
+          const dept = getDeptById(emp.deptId);
+          const remVac = getRemainingVacationDays(emp, year);
+          const empEsc = escapeHtml(emp.name);
+          rows.push(`<tr><td class="sticky-col">
+            <div class="emp-row-info">
+              <div class="emp-name-wrap">
+                <span class="emp-name">${empEsc}</span>
+                <span class="emp-dept-tag"><span class="dept-dot" style="background:${dept.color};"></span>${escapeHtml(dept.name)}</span>
+              </div>
+              ${emp.showVacationDays ? `<span class="vacation-pill">${remVac} U</span>` : ""}
+            </div>
+          </td>`);
+
+          for (let i = 0; i < dayMeta.length; i++) {
+            const dm = dayMeta[i];
+            const entry = appData.entries[`${emp.id}|${dm.iso}`];
+            let cellStyle = "";
+            let label = "";
+
+            if (entry && Array.isArray(entry.cats)) {
+              const matched = [];
+              for (let j = 0; j < entry.cats.length; j++) {
+                const c = visibleCatsMap.get(entry.cats[j]);
+                if (c) matched.push(c);
+              }
+              if (matched.length > 0) {
+                cellStyle = `background:${matched[0].color}; color:#fff; font-weight:700;`;
+                label = matched.map(c => c.code).join("+");
+              }
+            }
+
+            rows.push(`<td class="${dm.isWe ? "is-weekend" : ""} ${dm.hol ? "is-holiday" : ""}" style="min-width:20px; height:28px; font-size:9.5px; padding:1px; ${cellStyle}" title="${empEsc} (${dm.iso})">${escapeHtml(label)}</td>`);
+          }
+          rows.push(`</tr>`);
+        }
+      }
+      rows.push(`</tbody>`);
+      const tbody = rows.join("");
+      document.getElementById("vacMatrixTable").innerHTML = thead + tbody;
+    }
+
+    function toggleVacDept(deptId) {
+      if (selectedVacDepts.has(deptId)) selectedVacDepts.delete(deptId);
+      else selectedVacDepts.add(deptId);
+      renderVacYearView();
+    }
+
+    function toggleAllVacDepts() {
+      if (selectedVacDepts.size === appData.departments.length) selectedVacDepts.clear();
+      else selectedVacDepts = new Set(appData.departments.map(d => d.id));
+      renderVacYearView();
+    }
+
+    /* ==================== TERMIN & MEMO MODAL + SERIEN/VERBUND + KOLLISIONSLOGIK ==================== */
+    let modalClickedDateIso = null;
+    let activeSeriesObj = null;
+    let evModalSyncVerified = false;
+
+    function getDatesBetween(startStr, endStr, skipWe, skipHol) {
+      const start = new Date(startStr + "T00:00:00");
+      const end = new Date((endStr || startStr) + "T00:00:00");
+      if (isNaN(start) || isNaN(end) || end < start) return [];
+
+      const dates = [];
+      let cur = new Date(start);
+      while (cur <= end) {
+        const wd = cur.getDay();
+        const iso = formatDateISO(cur);
+        const holidays = getHolidaysForYearAndState(cur.getFullYear(), selectedState);
+        const isWe = wd === 0 || wd === 6;
+        const isHol = Boolean(holidays[iso]);
+
+        if (!(skipWe && isWe) && !(skipHol && isHol)) {
+          dates.push(iso);
+        }
+        cur = addDays(cur, 1);
+      }
+      return dates;
+    }
+
+    function openEventModal(empId, dateIso) {
+      if (!canUserEditAnything()) return;
+      modalTargetEmpId = empId;
+      modalClickedDateIso = dateIso;
+      evModalSyncVerified = false;
+      const syncBanner = document.getElementById("evSyncReloadBanner");
+      if (syncBanner) syncBanner.style.display = "none";
+      const emp = appData.employees.find(e => e.id === empId);
+      if (!emp) return;
+
+      const existing = appData.entries[`${empId}|${dateIso}`] || { cats: [], memo: "" };
+      const rawSeries = (existing.seriesId && appData.series && appData.series[existing.seriesId])
+        ? appData.series[existing.seriesId]
+        : null;
+
+      // Nur als Verbund betrachten, wenn isGroup === true und mind. 2 Personen beteiligt sind;
+      // sonst als normale Einzelpersonen-Serie behandeln (damit bei getrennter Mehrfachauswahl nur der eigene Termin + Zeitraum angezeigt wird)
+      const isTeamVerbund = Boolean(rawSeries && rawSeries.isGroup && Array.isArray(rawSeries.empIds) && rawSeries.empIds.length >= 2);
+      activeSeriesObj = rawSeries;
+
+      document.getElementById("eventModalTitle").textContent = `Eintrag für ${emp.name}`;
+
+      const banner = document.getElementById("evSeriesBanner");
+      if (rawSeries && (isTeamVerbund || rawSeries.empIds.length === 1)) {
+        banner.style.display = "block";
+        document.querySelector('input[name="evEditScope"][value="series"]').checked = true;
+        const grpTitle = ((existing.title || rawSeries.groupTitle || "")).trim();
+        const grpDesc = ((existing.memo || rawSeries.groupDesc || "")).trim();
+
+        document.getElementById("evSeriesTitle").textContent = isTeamVerbund
+          ? (grpTitle ? `🔗 Team-Verbund: ${grpTitle}` : "🔗 Team-Verbund & Terminserie erkannt")
+          : (grpTitle ? `📅 Terminserie: ${grpTitle}` : "📅 Terminserie erkannt (Zeitraum hinterlegt)");
+        document.getElementById("evSeriesBadge").textContent = isTeamVerbund
+          ? `${rawSeries.empIds.length} Personen im Verbund`
+          : "Einzelperson-Serie";
+
+        const memberNames = rawSeries.empIds
+          .map(id => appData.employees.find(x => x.id === id)?.name)
+          .filter(Boolean);
+
+        if (isTeamVerbund) {
+          let infoHtml = `<strong>Verbund-Personen:</strong> ${escapeHtml(memberNames.join(", "))} &nbsp;|&nbsp; <strong>Zeitraum:</strong> ${formatDateDE(rawSeries.startDate)} – ${formatDateDE(rawSeries.endDate)}`;
+          if (grpDesc) {
+            infoHtml += `<div style="margin-top:5px; padding:5px 8px; background:#ffffff; border:1px solid #bfdbfe; border-radius:5px; color:#1e293b; white-space:pre-wrap;">${escapeHtml(grpDesc)}</div>`;
+          }
+          document.getElementById("evSeriesMembersInfo").innerHTML = infoHtml;
+        } else {
+          let infoHtml = `<strong>Zeitraum:</strong> ${formatDateDE(rawSeries.startDate)} – ${formatDateDE(rawSeries.endDate)} (ohne Verbund-Punkt)`;
+          if (grpDesc) {
+            infoHtml += `<div style="margin-top:5px; padding:5px 8px; background:#ffffff; border:1px solid #bfdbfe; border-radius:5px; color:#1e293b; white-space:pre-wrap;">${escapeHtml(grpDesc)}</div>`;
+          }
+          document.getElementById("evSeriesMembersInfo").innerHTML = infoHtml;
+        }
+      } else {
+        banner.style.display = "none";
+      }
+
+      populateModalFieldsForScope();
+      const hasAnyEntryInCell = Boolean(
+        (existing && ((existing.cats && existing.cats.length > 0) || existing.title || existing.memo)) ||
+        activeSeriesObj
+      );
+      const canDeleteHere = hasAnyEntryInCell && (isAdmin || canUserEditAnything());
+      const clearBtn = document.getElementById("btnClearDay");
+      clearBtn.style.display = canDeleteHere ? "inline-flex" : "none";
+      if (isTeamVerbund) clearBtn.textContent = "🗑️ Verbund / Termin löschen";
+      else if (rawSeries) clearBtn.textContent = "🗑️ Serie / Termin löschen";
+      else clearBtn.textContent = "🗑️ Termin löschen";
+      openModal("eventModal");
+    }
+
+    function formatDateDE(iso) {
+      if (!iso) return "";
+      const p = iso.split("-");
+      return p.length === 3 ? `${p[2]}.${p[1]}.${p[0]}` : iso;
+    }
+
+    function onSeriesScopeChange() {
+      populateModalFieldsForScope();
+    }
+
+    function getCurrentEditScope() {
+      if (!activeSeriesObj) return "new";
+      const checked = document.querySelector('input[name="evEditScope"]:checked');
+      return checked ? checked.value : "series";
+    }
+
+    function populateModalFieldsForScope() {
+      const scope = getCurrentEditScope();
+      const existing = appData.entries[`${modalTargetEmpId}|${modalClickedDateIso}`] || { cats: [], memo: "" };
+      const allowedCats = isAdmin ? appData.categories : appData.categories.filter(c => c.userAllowed);
+
+      let sourceCats = existing.cats || [];
+      let sourceMemo = existing.memo || "";
+
+      const asGroupCb = document.getElementById("evAsGroupCheckbox");
+      const titleInp = document.getElementById("evTitleText");
+      let sourceTitle = existing.title || "";
+      if (scope === "series" && activeSeriesObj) {
+        document.getElementById("evStartDate").value = activeSeriesObj.startDate;
+        document.getElementById("evEndDate").value = activeSeriesObj.endDate;
+        document.getElementById("evSkipWeekends").checked = activeSeriesObj.skipWeekends !== false;
+        document.getElementById("evSkipHolidays").checked = activeSeriesObj.skipHolidays !== false;
+        sourceCats = activeSeriesObj.catIds || existing.cats || [];
+        sourceTitle = activeSeriesObj.groupTitle !== undefined ? activeSeriesObj.groupTitle : (existing.title || "");
+        sourceMemo = activeSeriesObj.memo !== undefined ? activeSeriesObj.memo : (existing.memo || "");
+        if (activeSeriesObj.isGroup && activeSeriesObj.empIds.length >= 2) {
+          extraEmpSelections = activeSeriesObj.empIds.filter(id => id !== modalTargetEmpId);
+          asGroupCb.checked = true;
+        } else {
+          extraEmpSelections = [];
+          asGroupCb.checked = false;
+        }
+        document.getElementById("evExtraEmpSection").style.display = "block";
+        document.getElementById("evExtraEmpLabel").textContent = asGroupCb.checked
+          ? "👥 Mitarbeiter im Team-Verbund (entfernen per ✕ oder weitere hinzufügen):"
+          : "👥 Optional für weitere Mitarbeiter gleichzeitig anlegen:";
+      } else {
+        document.getElementById("evStartDate").value = activeSeriesObj ? activeSeriesObj.startDate : modalClickedDateIso;
+        document.getElementById("evEndDate").value = activeSeriesObj ? activeSeriesObj.endDate : modalClickedDateIso;
+        document.getElementById("evSkipWeekends").checked = true;
+        document.getElementById("evSkipHolidays").checked = true;
+        extraEmpSelections = [];
+        asGroupCb.checked = false;
+        document.getElementById("evExtraEmpSection").style.display = scope === "single" ? "none" : "block";
+        document.getElementById("evExtraEmpLabel").textContent = "👥 Weitere Mitarbeiter gleichzeitig mit eintragen (optional):";
+      }
+      if (titleInp) titleInp.value = sourceTitle;
+
+      const catGrid = document.getElementById("evCatCheckboxes");
+      if (!allowedCats.length) {
+        catGrid.innerHTML = `<span style="font-size:12px; color:var(--text-muted);">Keine Kategorien für Benutzer freigegeben.</span>`;
+      } else {
+        catGrid.innerHTML = allowedCats.map(c => {
+          const checked = sourceCats.includes(c.id);
+          return `<label class="cat-option ${checked ? "selected" : ""}" onclick="this.classList.toggle('selected', this.querySelector('input').checked)">
+            <input type="checkbox" name="evCatChoice" value="${c.id}" ${checked ? "checked" : ""} />
+            <span class="legend-chip" style="background:${c.color};">${escapeHtml(c.code)}</span>
+            <span>${escapeHtml(c.label)}</span>
+          </label>`;
+        }).join("");
+      }
+
+      const memoSec = document.getElementById("evMemoSection");
+      const canMemo = isAdmin || appData.userCanCreateMemo;
+      memoSec.style.display = canMemo ? "block" : "none";
+      document.getElementById("evMemoText").value = sourceMemo;
+
+      renderExtraEmpPickers();
+    }
+
+    let extraEmpSelections = [];
+
+    function renderExtraEmpPickers() {
+      const container = document.getElementById("evExtraEmployees");
+      if (!container) return;
+      const availableAll = sortEmployees(
+        appData.employees.filter(e => e.active && e.id !== modalTargetEmpId),
+        "name_asc"
+      );
+
+      if (!availableAll.length) {
+        container.innerHTML = `<span style="font-size:12px; color:var(--text-muted);">Keine weiteren aktiven Mitarbeiter</span>`;
+        return;
+      }
+
+      const canAddMore = extraEmpSelections.length < availableAll.length;
+      const slotCount = extraEmpSelections.length + (canAddMore ? 1 : 0);
+
+      let html = "";
+      for (let idx = 0; idx < slotCount; idx++) {
+        const selectedId = extraEmpSelections[idx] || "";
+        const selectedEmp = availableAll.find(e => e.id === selectedId);
+        const inputVal = selectedEmp ? selectedEmp.name : "";
+        const placeholder = idx === 0
+          ? "1. zusätzlichen Mitarbeiter suchen oder auswählen..."
+          : `${idx + 1}. zusätzlichen Mitarbeiter suchen oder auswählen...`;
+
+        html += `
+          <div class="emp-picker-row">
+            <input
+              type="text"
+              class="emp-picker-input"
+              value="${escapeHtml(inputVal)}"
+              placeholder="${placeholder}"
+              autocomplete="off"
+              onfocus="openEmpPickerDropdown(${idx}, this.value)"
+              oninput="onEmpPickerInput(${idx}, this.value)"
+            />
+            ${selectedId ? `<button type="button" class="btn btn-sm" title="Aus dem Verbund entfernen" onclick="removeExtraEmpSlot(${idx})">✕</button>` : `<span style="width:28px;"></span>`}
+            <div class="emp-picker-dropdown" id="empPickerDrop_${idx}"></div>
+          </div>
+        `;
+      }
+      container.innerHTML = html;
+      updateAsGroupVisibility();
+    }
+
+    function updateAsGroupVisibility() {
+      const row = document.getElementById("evAsGroupRow");
+      const cb = document.getElementById("evAsGroupCheckbox");
+      if (!row || !cb) return;
+      const hasExtra = extraEmpSelections.filter(Boolean).length >= 1;
+      row.style.display = hasExtra ? "block" : "none";
+      if (!hasExtra) {
+        cb.checked = false;
+      }
+    }
+
+    function openEmpPickerDropdown(idx, query) {
+      document.querySelectorAll(".emp-picker-dropdown").forEach(d => d.classList.remove("open"));
+      const drop = document.getElementById(`empPickerDrop_${idx}`);
+      if (!drop) return;
+
+      const q = (query || "").trim().toLowerCase();
+      const chosenOthers = new Set(extraEmpSelections.filter((_, i) => i !== idx));
+      const candidates = sortEmployees(
+        appData.employees.filter(e => e.active && e.id !== modalTargetEmpId && !chosenOthers.has(e.id)),
+        "name_asc"
+      ).filter(e => {
+        if (!q) return true;
+        const deptName = getDeptById(e.deptId).name.toLowerCase();
+        return e.name.toLowerCase().includes(q) || deptName.includes(q);
+      });
+
+      if (!candidates.length) {
+        drop.innerHTML = `<div style="padding:7px 10px; font-size:12px; color:var(--text-muted);">Keine passenden Mitarbeiter gefunden</div>`;
+      } else {
+        drop.innerHTML = candidates.map(e => {
+          const dept = getDeptById(e.deptId);
+          return `
+            <div class="emp-picker-option" onmousedown="selectExtraEmpSlot(${idx}, '${e.id}')">
+              <span><strong>${escapeHtml(e.name)}</strong></span>
+              <span style="font-size:11px; color:var(--text-muted);">${escapeHtml(dept.name)}</span>
+            </div>
+          `;
+        }).join("");
+      }
+      drop.classList.add("open");
+    }
+
+    function onEmpPickerInput(idx, val) {
+      if (extraEmpSelections[idx]) {
+        const currentEmp = appData.employees.find(e => e.id === extraEmpSelections[idx]);
+        if (!currentEmp || currentEmp.name !== val) {
+          extraEmpSelections[idx] = "";
+        }
+      }
+      openEmpPickerDropdown(idx, val);
+    }
+
+    function selectExtraEmpSlot(idx, empId) {
+      extraEmpSelections[idx] = empId;
+      extraEmpSelections = extraEmpSelections.filter(Boolean);
+      renderExtraEmpPickers();
+    }
+
+    function removeExtraEmpSlot(idx) {
+      extraEmpSelections.splice(idx, 1);
+      renderExtraEmpPickers();
+    }
+
+    function getTargetDatesList() {
+      const startStr = document.getElementById("evStartDate").value;
+      const endStr = document.getElementById("evEndDate").value || startStr;
+      const skipWe = document.getElementById("evSkipWeekends").checked;
+      const skipHol = document.getElementById("evSkipHolidays").checked;
+      return getDatesBetween(startStr, endStr, skipWe, skipHol);
+    }
+
+    function stripSeriesFromCell(empId, iso, seriesObj) {
+      const key = `${empId}|${iso}`;
+      const entry = appData.entries[key];
+      if (!entry) return;
+      if (seriesObj && entry.seriesId === seriesObj.id) {
+        const removeCats = new Set(seriesObj.catIds || []);
+        entry.cats = (entry.cats || []).filter(cid => !removeCats.has(cid));
+        if (seriesObj.groupTitle && entry.title === seriesObj.groupTitle) {
+          entry.title = "";
+        }
+        if (seriesObj.memo && entry.memo === seriesObj.memo) {
+          entry.memo = "";
+        }
+        delete entry.seriesId;
+        if (entry.cats.length === 0 && !entry.title && !entry.memo) {
+          delete appData.entries[key];
+        }
+      }
+    }
+
+    function getEditableCategorySetForCurrentUser() {
+      if (isAdmin) return null; // null = alle Kategorien erlaubt
+      return new Set(appData.categories.filter(c => c.userAllowed).map(c => c.id));
+    }
+
+    function removeAllowedEntryContentFromCell(empId, iso, allowedCatSet) {
+      const key = `${empId}|${iso}`;
+      const entry = appData.entries[key];
+      if (!entry) return false;
+
+      if (allowedCatSet === null) {
+        delete appData.entries[key];
+        return true;
+      }
+
+      const prevLen = (entry.cats || []).length;
+      entry.cats = (entry.cats || []).filter(cid => !allowedCatSet.has(cid));
+      const removedCats = entry.cats.length !== prevLen;
+      let removedText = false;
+      if (appData.userCanCreateMemo && (entry.title || entry.memo)) {
+        entry.title = "";
+        entry.memo = "";
+        removedText = true;
+      }
+      if (entry.cats.length === 0 && !entry.title && !entry.memo) {
+        delete appData.entries[key];
+      }
+      return removedCats || removedText;
+    }
+
+    function stripSeriesFromCellSelective(empId, iso, seriesObj, allowedCatSet) {
+      const key = `${empId}|${iso}`;
+      const entry = appData.entries[key];
+      if (!entry) return false;
+
+      if (seriesObj && entry.seriesId === seriesObj.id) {
+        const seriesCats = new Set(seriesObj.catIds || []);
+        const prevLen = (entry.cats || []).length;
+        entry.cats = (entry.cats || []).filter(cid => {
+          if (!seriesCats.has(cid)) return true;
+          return allowedCatSet !== null && !allowedCatSet.has(cid);
+        });
+        const removedCats = entry.cats.length !== prevLen;
+        let removedText = false;
+
+        if (allowedCatSet === null || appData.userCanCreateMemo) {
+          if (seriesObj.groupTitle && entry.title === seriesObj.groupTitle) {
+            entry.title = "";
+            removedText = true;
+          }
+          if (seriesObj.memo && entry.memo === seriesObj.memo) {
+            entry.memo = "";
+            removedText = true;
+          }
+        }
+
+        // Wenn keine Serien-Kategorien mehr in dieser Zelle stecken, Verknüpfung lösen
+        const stillHasSeriesCats = (entry.cats || []).some(cid => seriesCats.has(cid));
+        if (!stillHasSeriesCats) {
+          delete entry.seriesId;
+        }
+
+        if (entry.cats.length === 0 && !entry.title && !entry.memo) {
+          delete appData.entries[key];
+        }
+        return removedCats || removedText;
+      }
+      return false;
+    }
+
+    function reconcileSeriesMetadataAfterDeletion(seriesObj) {
+      if (!seriesObj || !appData.series || !appData.series[seriesObj.id]) return;
+      const allDates = getDatesBetween(
+        seriesObj.startDate,
+        seriesObj.endDate,
+        seriesObj.skipWeekends !== false,
+        seriesObj.skipHolidays !== false
+      );
+
+      // Prüfe, welche Personen überhaupt noch mindestens einen Tag dieser Serie besitzen
+      const remainingEmps = [];
+      const activeDatesSet = new Set();
+
+      for (const eid of (seriesObj.empIds || [])) {
+        let empHasAny = false;
+        for (const iso of allDates) {
+          const cell = appData.entries[`${eid}|${iso}`];
+          if (cell && cell.seriesId === seriesObj.id) {
+            empHasAny = true;
+            activeDatesSet.add(iso);
+          }
+        }
+        if (empHasAny) remainingEmps.push(eid);
+      }
+
+      if (remainingEmps.length === 0 || activeDatesSet.size === 0) {
+        delete appData.series[seriesObj.id];
+        return;
+      }
+
+      const sortedDates = Array.from(activeDatesSet).sort();
+      seriesObj.empIds = remainingEmps;
+      seriesObj.startDate = sortedDates[0];
+      seriesObj.endDate = sortedDates[sortedDates.length - 1];
+
+      // Wenn im Verbund nur noch 1 Person übrig bleibt, Verbund-Flag (blauer Punkt) automatisch aufheben
+      if (remainingEmps.length < 2) {
+        seriesObj.isGroup = false;
+      }
+    }
+
+    async function openDeleteDialog() {
+      const emp = appData.employees.find(e => e.id === modalTargetEmpId);
+      if (!emp) return;
+
+      const isTeamVerbund = Boolean(
+        activeSeriesObj &&
+        activeSeriesObj.isGroup &&
+        Array.isArray(activeSeriesObj.empIds) &&
+        activeSeriesObj.empIds.length >= 2
+      );
+      const isSingleSeries = Boolean(activeSeriesObj && !isTeamVerbund);
+
+      // Fall 1: Einfacher Einzeltermin (keine Serie, kein Verbund) -> direkt nach kurzer Bestätigung löschen
+      if (!activeSeriesObj) {
+        if (!isAdmin && !appData.userCanSaveSafe) {
+          alert("Das Speichern/Löschen von Änderungen durch Mitarbeiter ist aktuell vom Admin deaktiviert.");
+          return;
+        }
+        if (!confirm(`Termin am ${formatDateDE(modalClickedDateIso)} für ${emp.name} wirklich löschen?`)) return;
+
+        if (!isAdmin) {
+          showToast("Bitte wähle den Safes-Ordner, um zuerst den neuesten Stand zu laden...");
+          const loaded = await pickAndLoadLatestSafeFile();
+          if (!loaded) {
+            showToast("Abgebrochen – aktueller Stand wurde nicht geladen.");
+            return;
+          }
+          if (!appData.userCanSaveSafe) {
+            closeModal("eventModal");
+            alert("In der aktuellen Safe-Datei ist das Speichern durch Mitarbeiter deaktiviert.");
+            return;
+          }
+        }
+
+        const backupBeforeDel = !isAdmin ? JSON.stringify(appData) : null;
+        const prevCell = appData.entries[`${modalTargetEmpId}|${modalClickedDateIso}`];
+        const prevCats = prevCell && prevCell.cats ? [...prevCell.cats] : [];
+        const prevTitle = prevCell?.title || "";
+        const prevMemo = prevCell?.memo || "";
+        const snaps = !isAdmin ? captureCellSnapshots([modalTargetEmpId], [modalClickedDateIso]) : null;
+        const allowedCatSet = getEditableCategorySetForCurrentUser();
+        const didRemove = removeAllowedEntryContentFromCell(modalTargetEmpId, modalClickedDateIso, allowedCatSet);
+        if (didRemove && !isAdmin) {
+          recordUserDraftAction({
+            action: "delete",
+            empIds: [modalTargetEmpId],
+            startDate: modalClickedDateIso,
+            endDate: modalClickedDateIso,
+            dates: [modalClickedDateIso],
+            catIds: prevCats,
+            title: prevTitle,
+            memo: prevMemo,
+            snapshots: snaps
+          });
+          const savedFileOk = await saveUserDraftSafeFile();
+          if (!savedFileOk) {
+            if (backupBeforeDel) {
+              appData = migrateData(JSON.parse(backupBeforeDel));
+              persistLocal();
+              updateRoleUI();
+              renderAllViews();
+            }
+            showToast("Löschvorgang abgebrochen.");
+            return;
+          }
+        } else {
+          persistLocal();
+        }
+        closeModal("eventModal");
+        renderAllViews();
+        showToast(didRemove
+          ? `Termin am ${formatDateDE(modalClickedDateIso)} für ${emp.name} gelöscht.`
+          : "Keine löschbaren Einträge für deine Berechtigung gefunden.");
+        return;
+      }
+
+      // Fall 2 & 3: Serie oder Team-Verbund -> Abfrage-Dialog öffnen
+      document.getElementById("deleteModalTitle").textContent = isTeamVerbund
+        ? "🗑️ Team-Verbund löschen"
+        : "🗑️ Terminserie löschen";
+
+      const grpTitle = (activeSeriesObj.groupTitle || "").trim();
+      document.getElementById("deleteModalIntro").innerHTML = isTeamVerbund
+        ? `Der ausgewählte Termin${grpTitle ? ` (<strong>${escapeHtml(grpTitle)}</strong>)` : ""} gehört zu einem <strong>Team-Verbund</strong>. Bitte wähle aus, für welchen Zeitraum und für welche beteiligten Personen gelöscht werden soll:`
+        : `Dieser Termin${grpTitle ? ` (<strong>${escapeHtml(grpTitle)}</strong>)` : ""} ist Teil einer <strong>Terminserie</strong> von <strong>${escapeHtml(emp.name)}</strong>. Welcher Zeitraum soll gelöscht werden?`;
+
+      document.getElementById("delScopeAllLabel").textContent =
+        `Gesamter Zeitraum (${formatDateDE(activeSeriesObj.startDate)} – ${formatDateDE(activeSeriesObj.endDate)})`;
+      document.getElementById("delScopeSingleLabel").textContent =
+        `Nur dieser Einzeltag (${formatDateDE(modalClickedDateIso)})`;
+      document.getElementById("delScopeFromHereLabel").textContent =
+        `Ab diesem Tag bis Ende (${formatDateDE(modalClickedDateIso)} – ${formatDateDE(activeSeriesObj.endDate)})`;
+
+      document.querySelector('input[name="delTimeScope"][value="all"]').checked = true;
+
+      const membersSec = document.getElementById("deleteMembersSection");
+      const membersList = document.getElementById("deleteMembersList");
+
+      if (isTeamVerbund) {
+        membersSec.style.display = "block";
+        membersList.innerHTML = activeSeriesObj.empIds.map(eid => {
+          const member = appData.employees.find(x => x.id === eid);
+          const mName = member ? member.name : eid;
+          const isClickedEmp = eid === modalTargetEmpId;
+          return `
+            <label class="multi-emp-item" style="${isClickedEmp ? "border-color:var(--primary); background:#fff;" : ""}">
+              <input type="checkbox" name="delMemberChoice" value="${eid}" ${isClickedEmp ? "checked" : ""} />
+              <span><strong>${escapeHtml(mName)}</strong>${isClickedEmp ? " <small>(ausgewählt)</small>" : ""}</span>
+            </label>
+          `;
+        }).join("");
+      } else {
+        membersSec.style.display = "none";
+        membersList.innerHTML = "";
+      }
+
+      openModal("deleteConfirmModal");
+    }
+
+    function toggleAllDeleteMembers() {
+      const boxes = Array.from(document.querySelectorAll('input[name="delMemberChoice"]'));
+      if (!boxes.length) return;
+      const allChecked = boxes.every(b => b.checked);
+      boxes.forEach(b => { b.checked = !allChecked; });
+    }
+
+    async function executeDeleteFromModal() {
+      if (!activeSeriesObj) {
+        closeModal("deleteConfirmModal");
+        return;
+      }
+      if (!isAdmin && !appData.userCanSaveSafe) {
+        alert("Das Speichern/Löschen von Änderungen durch Mitarbeiter ist aktuell vom Admin deaktiviert.");
+        return;
+      }
+      const savedSeriesId = activeSeriesObj.id;
+      if (!isAdmin) {
+        showToast("Bitte wähle den Safes-Ordner, um zuerst den neuesten Stand zu laden...");
+        const loaded = await pickAndLoadLatestSafeFile();
+        if (!loaded) {
+          showToast("Abgebrochen – aktueller Stand wurde nicht geladen.");
+          return;
+        }
+        if (!appData.userCanSaveSafe) {
+          closeModal("deleteConfirmModal");
+          closeModal("eventModal");
+          alert("In der aktuellen Safe-Datei ist das Speichern durch Mitarbeiter deaktiviert.");
+          return;
+        }
+        activeSeriesObj = (appData.series && appData.series[savedSeriesId]) ? appData.series[savedSeriesId] : null;
+        if (!activeSeriesObj) {
+          closeModal("deleteConfirmModal");
+          closeModal("eventModal");
+          showToast("Dieser Serientermin existiert im aktuellen Datenstand nicht mehr.");
+          return;
+        }
+      }
+      const backupBeforeDel = !isAdmin ? JSON.stringify(appData) : null;
+
+      const isTeamVerbund = Boolean(
+        activeSeriesObj.isGroup &&
+        Array.isArray(activeSeriesObj.empIds) &&
+        activeSeriesObj.empIds.length >= 2
+      );
+
+      let targetEmpIds = [modalTargetEmpId];
+      if (isTeamVerbund) {
+        targetEmpIds = Array.from(document.querySelectorAll('input[name="delMemberChoice"]:checked')).map(cb => cb.value);
+        if (!targetEmpIds.length) {
+          alert("Bitte wähle mindestens eine Person aus, für die gelöscht werden soll.");
+          return;
+        }
+      }
+
+      const timeScope = document.querySelector('input[name="delTimeScope"]:checked')?.value || "all";
+      const allSeriesDates = getDatesBetween(
+        activeSeriesObj.startDate,
+        activeSeriesObj.endDate,
+        activeSeriesObj.skipWeekends !== false,
+        activeSeriesObj.skipHolidays !== false
+      );
+
+      let targetDates = allSeriesDates;
+      if (timeScope === "single_day") {
+        targetDates = [modalClickedDateIso];
+      } else if (timeScope === "from_here") {
+        targetDates = allSeriesDates.filter(iso => iso >= modalClickedDateIso);
+      }
+
+      const allowedCatSet = getEditableCategorySetForCurrentUser();
+      const delSnaps = !isAdmin ? captureCellSnapshots(targetEmpIds, targetDates) : null;
+      const delSeriesCats = [...(activeSeriesObj.catIds || [])];
+      const delSeriesTitle = activeSeriesObj.groupTitle || "";
+      const delSeriesMemo = activeSeriesObj.memo || "";
+      let deletedCells = 0;
+
+      for (const eid of targetEmpIds) {
+        for (const iso of targetDates) {
+          if (stripSeriesFromCellSelective(eid, iso, activeSeriesObj, allowedCatSet)) {
+            deletedCells++;
+          }
+        }
+      }
+
+      reconcileSeriesMetadataAfterDeletion(activeSeriesObj);
+
+      if (deletedCells > 0 && !isAdmin && targetDates.length > 0) {
+        recordUserDraftAction({
+          action: "delete",
+          empIds: targetEmpIds,
+          startDate: targetDates[0],
+          endDate: targetDates[targetDates.length - 1],
+          dates: targetDates,
+          catIds: delSeriesCats,
+          title: delSeriesTitle,
+          memo: delSeriesMemo,
+          snapshots: delSnaps
+        });
+        const savedFileOk = await saveUserDraftSafeFile();
+        if (!savedFileOk) {
+          if (backupBeforeDel) {
+            appData = migrateData(JSON.parse(backupBeforeDel));
+            persistLocal();
+            updateRoleUI();
+            renderAllViews();
+          }
+          showToast("Löschvorgang abgebrochen.");
+          return;
+        }
+      } else {
+        persistLocal();
+      }
+      closeModal("deleteConfirmModal");
+      closeModal("eventModal");
+      renderAllViews();
+
+      if (deletedCells === 0) {
+        showToast("Keine löschbaren Einträge für deine Berechtigung gefunden.");
+      } else {
+        showToast(`Gelöscht (${targetEmpIds.length} Person(en), ${targetDates.length} Tag(e)).`);
+      }
+    }
+
+    function captureEventModalDraftForm() {
+      return {
+        scope: getCurrentEditScope(),
+        startDate: document.getElementById("evStartDate").value,
+        endDate: document.getElementById("evEndDate").value,
+        skipWeekends: document.getElementById("evSkipWeekends").checked,
+        skipHolidays: document.getElementById("evSkipHolidays").checked,
+        catIds: Array.from(document.querySelectorAll('input[name="evCatChoice"]:checked')).map(i => i.value),
+        titleText: document.getElementById("evTitleText")?.value || "",
+        memoText: document.getElementById("evMemoText")?.value || "",
+        extraEmpSelections: [...extraEmpSelections],
+        asGroup: Boolean(document.getElementById("evAsGroupCheckbox")?.checked)
+      };
+    }
+
+    function restoreEventModalDraftForm(savedForm) {
+      // Nach dem Laden der neuesten Datei ggf. aktualisierte Serien-Referenz holen
+      const freshEntry = appData.entries[`${modalTargetEmpId}|${modalClickedDateIso}`] || { cats: [], memo: "" };
+      activeSeriesObj = (freshEntry.seriesId && appData.series && appData.series[freshEntry.seriesId])
+        ? appData.series[freshEntry.seriesId]
+        : null;
+
+      if (activeSeriesObj && savedForm.scope) {
+        const radio = document.querySelector(`input[name="evEditScope"][value="${savedForm.scope}"]`);
+        if (radio) radio.checked = true;
+      }
+      populateModalFieldsForScope();
+
+      document.getElementById("evStartDate").value = savedForm.startDate;
+      document.getElementById("evEndDate").value = savedForm.endDate;
+      document.getElementById("evSkipWeekends").checked = savedForm.skipWeekends;
+      document.getElementById("evSkipHolidays").checked = savedForm.skipHolidays;
+
+      const wantedCats = new Set(savedForm.catIds || []);
+      document.querySelectorAll('input[name="evCatChoice"]').forEach(cb => {
+        cb.checked = wantedCats.has(cb.value);
+        const lbl = cb.closest(".cat-option");
+        if (lbl) lbl.classList.toggle("selected", cb.checked);
+      });
+
+      if (document.getElementById("evTitleText")) {
+        document.getElementById("evTitleText").value = savedForm.titleText;
+      }
+      if (document.getElementById("evMemoText")) {
+        document.getElementById("evMemoText").value = savedForm.memoText;
+      }
+
+      const validActiveEmpIds = new Set(appData.employees.filter(e => e.active).map(e => e.id));
+      extraEmpSelections = (savedForm.extraEmpSelections || []).filter(id => validActiveEmpIds.has(id) && id !== modalTargetEmpId);
+      renderExtraEmpPickers();
+      const asGrp = document.getElementById("evAsGroupCheckbox");
+      if (asGrp && extraEmpSelections.length > 0) {
+        asGrp.checked = savedForm.asGroup;
+      }
+    }
+
+    async function initiateSaveEvent() {
+      const startStr = document.getElementById("evStartDate").value;
+      const endStr = document.getElementById("evEndDate").value || startStr;
+      const skipWe = document.getElementById("evSkipWeekends").checked;
+      const skipHol = document.getElementById("evSkipHolidays").checked;
+      const dates = getDatesBetween(startStr, endStr, skipWe, skipHol);
+
+      if (!dates.length) {
+        alert("Keine gültigen Arbeitstage im gewählten Zeitraum (ggf. nur Wochenende/Feiertag).");
+        return;
+      }
+
+      // Für Mitarbeiter: Erst aktuelles Safe aus dem Ordner laden (wenn Speichern durch Admin erlaubt ist)
+      if (!isAdmin) {
+        if (!appData.userCanSaveSafe) {
+          alert("Das Speichern von Änderungen durch Mitarbeiter ist aktuell vom Admin deaktiviert.");
+          return;
+        }
+        if (!evModalSyncVerified) {
+          const savedForm = captureEventModalDraftForm();
+          showToast("Bitte wähle den Safes-Ordner, um zuerst den neuesten Stand zu laden...");
+          const loaded = await pickAndLoadLatestSafeFile();
+          if (!loaded) {
+            showToast("Abgebrochen – der aktuelle Datenstand muss vor dem Speichern geladen werden.");
+            return;
+          }
+          // Prüfe, ob das Recht auch in der frisch geladenen Datei noch aktiv ist
+          if (!appData.userCanSaveSafe) {
+            closeModal("eventModal");
+            alert("In der aktuellen Safe-Datei ist das Speichern durch Mitarbeiter vom Admin deaktiviert.");
+            return;
+          }
+          restoreEventModalDraftForm(savedForm);
+          evModalSyncVerified = true;
+          const syncBanner = document.getElementById("evSyncReloadBanner");
+          if (syncBanner) syncBanner.style.display = "block";
+          return;
+        }
+      }
+
+      const scope = getCurrentEditScope();
+      const selectedCatIds = Array.from(document.querySelectorAll('input[name="evCatChoice"]:checked')).map(i => i.value);
+      const canMemo = isAdmin || appData.userCanCreateMemo;
+      const titleText = (document.getElementById("evTitleText")?.value || "").trim();
+      const memoText = canMemo ? document.getElementById("evMemoText").value.trim() : "";
+
+      const extraIds = scope === "single" ? [] : extraEmpSelections.filter(Boolean);
+      const targetEmpIds = Array.from(new Set([modalTargetEmpId, ...extraIds]));
+
+      const selectedCats = selectedCatIds.map(id => getCatById(id)).filter(Boolean);
+      const maxNewPrio = selectedCats.length ? Math.min(...selectedCats.map(c => Number(c.prio || 2))) : 3;
+
+      // Welche Zell-Einträge gehören zur aktuell bearbeiteten Serie (und zählen daher nicht als Fremdkonflikt)?
+      const ignoreSeriesId = (scope === "series" && activeSeriesObj) ? activeSeriesObj.id : null;
+
+      // Prüfe Konflikte pro Mitarbeiter
+      const conflicts = [];
+      if (selectedCats.length > 0 && maxNewPrio < 3) {
+        for (const eid of targetEmpIds) {
+          const emp = appData.employees.find(e => e.id === eid);
+          let hasPrio1 = false;
+          let hasPrio2 = false;
+          const existingLabels = new Set();
+
+          for (const iso of dates) {
+            const entry = appData.entries[`${eid}|${iso}`];
+            if (!entry || !Array.isArray(entry.cats)) continue;
+            // Eigene Serien-Kategorien bei Serienbearbeitung überspringen
+            const ownSeriesCats = (ignoreSeriesId && entry.seriesId === ignoreSeriesId && activeSeriesObj)
+              ? new Set(activeSeriesObj.catIds || [])
+              : new Set();
+
+            for (const oldCid of entry.cats) {
+              if (selectedCatIds.includes(oldCid) || ownSeriesCats.has(oldCid)) continue;
+              const oldCat = getCatById(oldCid);
+              if (!oldCat) continue;
+              const oldPrio = Number(oldCat.prio || 2);
+              if (oldPrio === 1) {
+                hasPrio1 = true;
+                existingLabels.add(`${oldCat.label} (Prio 1)`);
+              } else if (oldPrio === 2) {
+                hasPrio2 = true;
+                existingLabels.add(`${oldCat.label} (Prio 2)`);
+              }
+            }
+          }
+
+          if (hasPrio1) {
+            conflicts.push({
+              empId: eid,
+              empName: emp ? emp.name : eid,
+              level: 1,
+              existingDesc: Array.from(existingLabels).join(", ")
+            });
+          } else if (hasPrio2) {
+            conflicts.push({
+              empId: eid,
+              empName: emp ? emp.name : eid,
+              level: 2,
+              existingDesc: Array.from(existingLabels).join(", ")
+            });
+          }
+        }
+      }
+
+      pendingEventSubmission = {
+        startStr,
+        endStr,
+        skipWe,
+        skipHol,
+        dates,
+        scope,
+        selectedCatIds,
+        titleText,
+        memoText,
+        canMemo,
+        targetEmpIds,
+        conflicts
+      };
+
+      if (conflicts.length === 0) {
+        const ok = await applyEventSubmission({});
+        if (ok) closeModal("eventModal");
+      } else {
+        openConflictResolutionModal(conflicts);
+      }
+    }
+
+    function openConflictResolutionModal(conflicts) {
+      const listEl = document.getElementById("conflictList");
+      document.getElementById("conflictConfirmCheck").checked = false;
+
+      listEl.innerHTML = conflicts.map(c => {
+        if (c.level === 1) {
+          return `<div class="conflict-card prio1">
+            <div style="font-weight:700; color:#991b1b;">🚫 ${escapeHtml(c.empName)} – Prio-1-Konflikt (${escapeHtml(c.existingDesc)})</div>
+            <div style="font-size:12.5px; margin-top:4px;">
+              Bestehender Prio-1-Eintrag darf nicht überschrieben werden. Neuer Termin wird für <strong>${escapeHtml(c.empName)}</strong> automatisch ausgelassen (nur konfliktfreie Mitarbeiter werden beschrieben).
+            </div>
+          </div>`;
+        }
+        return `<div class="conflict-card prio2">
+          <div style="font-weight:700; color:#92400e;">⚡ ${escapeHtml(c.empName)} – Prio-2-Konflikt (${escapeHtml(c.existingDesc)})</div>
+          <div style="margin-top:6px; display:flex; flex-direction:column; gap:5px; font-size:12.5px;">
+            <label style="cursor:pointer;"><input type="radio" name="res_${c.empId}" value="keep" checked /> Bestehenden Eintrag beibehalten (nicht überschreiben)</label>
+            <label style="cursor:pointer;"><input type="radio" name="res_${c.empId}" value="replace" /> Bestehenden Prio-2-Eintrag ersetzen</label>
+            <label style="cursor:pointer;"><input type="radio" name="res_${c.empId}" value="coexist" /> Beide gleichzeitig eintragen (Koexistenz am selben Tag)</label>
+          </div>
+        </div>`;
+      }).join("");
+
+      openModal("conflictModal");
+    }
+
+    async function confirmAndApplyConflicts() {
+      if (!document.getElementById("conflictConfirmCheck").checked) {
+        alert("Bitte bestätige zuerst die ausgewählte Konfliktlösung über das Kontrollkästchen.");
+        return;
+      }
+      const decisions = {};
+      for (const c of pendingEventSubmission.conflicts) {
+        if (c.level === 1) {
+          decisions[c.empId] = "skip";
+        } else {
+          const chosen = document.querySelector(`input[name="res_${c.empId}"]:checked`);
+          decisions[c.empId] = chosen ? chosen.value : "keep";
+        }
+      }
+      const ok = await applyEventSubmission(decisions);
+      if (ok) {
+        closeModal("conflictModal");
+        closeModal("eventModal");
+      }
+    }
+
+    async function applyEventSubmission(decisions) {
+      const stateBackupBeforeApply = !isAdmin ? JSON.stringify(appData) : null;
+      const { startStr, endStr, skipWe, skipHol, dates, scope, selectedCatIds, titleText, memoText, canMemo, targetEmpIds } = pendingEventSubmission;
+      if (!appData.series) appData.series = {};
+
+      const actuallyWrittenForDraft = targetEmpIds.filter(eid => {
+        const d = decisions[eid] || "write";
+        return d !== "skip" && d !== "keep";
+      });
+      const draftSnapshots = (!isAdmin && actuallyWrittenForDraft.length > 0)
+        ? captureCellSnapshots(actuallyWrittenForDraft, dates)
+        : null;
+
+      const wantsGroup = (scope !== "single") &&
+        extraEmpSelections.filter(Boolean).length >= 1 &&
+        Boolean(document.getElementById("evAsGroupCheckbox")?.checked);
+
+      // 1. Wenn bestehende Serie bearbeitet wird: zuerst alte Serienzellen sauber zurückrollen
+      if (scope === "series" && activeSeriesObj) {
+        const oldDates = getDatesBetween(
+          activeSeriesObj.startDate,
+          activeSeriesObj.endDate,
+          activeSeriesObj.skipWeekends !== false,
+          activeSeriesObj.skipHolidays !== false
+        );
+        activeSeriesObj.empIds.forEach(eid => {
+          oldDates.forEach(iso => stripSeriesFromCell(eid, iso, activeSeriesObj));
+        });
+      }
+
+      // 2. Effektiv geschriebene Mitarbeiter ermitteln
+      const writtenEmpIds = targetEmpIds.filter(eid => {
+        const d = decisions[eid] || "write";
+        return d !== "skip" && d !== "keep";
+      });
+
+      const hasContent = (selectedCatIds.length > 0 || titleText.length > 0 || memoText.length > 0) && writtenEmpIds.length > 0;
+
+      // Gemeinsame Verbund-Serie nur bei explizitem Wunsch (wantsGroup) und mind. 2 geschriebenen Personen
+      let sharedSeriesId = null;
+      if (wantsGroup && hasContent && writtenEmpIds.length >= 2) {
+        sharedSeriesId = (scope === "series" && activeSeriesObj && activeSeriesObj.isGroup)
+          ? activeSeriesObj.id
+          : ("ser_" + Date.now() + "_" + Math.floor(Math.random() * 1000));
+        if (scope === "series" && activeSeriesObj && activeSeriesObj.id !== sharedSeriesId) {
+          delete appData.series[activeSeriesObj.id];
+        }
+        appData.series[sharedSeriesId] = {
+          id: sharedSeriesId,
+          isGroup: true,
+          groupTitle: titleText,
+          groupDesc: canMemo ? memoText : (activeSeriesObj?.groupDesc || activeSeriesObj?.memo || ""),
+          startDate: startStr,
+          endDate: endStr,
+          skipWeekends: skipWe,
+          skipHolidays: skipHol,
+          empIds: writtenEmpIds,
+          catIds: [...selectedCatIds],
+          memo: canMemo ? memoText : (activeSeriesObj?.memo || "")
+        };
+      } else if (scope === "series" && activeSeriesObj) {
+        delete appData.series[activeSeriesObj.id];
+      }
+
+      const isSingleDaySingleEmp = dates.length === 1 && targetEmpIds.length === 1 && !decisions[targetEmpIds[0]];
+
+      for (const eid of targetEmpIds) {
+        const decision = decisions[eid] || "write";
+        if (decision === "skip" || decision === "keep") continue;
+
+        // Ohne Verbund: falls Zeitraum > 1 Tag, bekommt jeder Mitarbeiter seine eigene Einzel-Serie (isGroup: false), damit sein Zeitraum erhalten bleibt
+        let personalSeriesId = null;
+        if (!sharedSeriesId && scope !== "single" && dates.length > 1 && hasContent) {
+          personalSeriesId = "ser_" + Date.now() + "_" + eid + "_" + Math.floor(Math.random() * 1000);
+          appData.series[personalSeriesId] = {
+            id: personalSeriesId,
+            isGroup: false,
+            groupTitle: titleText,
+            startDate: startStr,
+            endDate: endStr,
+            skipWeekends: skipWe,
+            skipHolidays: skipHol,
+            empIds: [eid],
+            catIds: [...selectedCatIds],
+            memo: canMemo ? memoText : ""
+          };
+        }
+
+        const effectiveSeriesId = sharedSeriesId || personalSeriesId || null;
+
+        for (const iso of dates) {
+          const key = `${eid}|${iso}`;
+          const prev = appData.entries[key] || { cats: [], title: "", memo: "" };
+          let nextCats = [...prev.cats];
+
+          if (isSingleDaySingleEmp || scope === "single") {
+            const editableCatIds = new Set((isAdmin ? appData.categories : appData.categories.filter(c => c.userAllowed)).map(c => c.id));
+            nextCats = nextCats.filter(cid => !editableCatIds.has(cid));
+            selectedCatIds.forEach(cid => { if (!nextCats.includes(cid)) nextCats.push(cid); });
+          } else if (decision === "replace") {
+            nextCats = nextCats.filter(cid => {
+              const cat = getCatById(cid);
+              return cat && Number(cat.prio || 2) !== 2;
+            });
+            selectedCatIds.forEach(cid => { if (!nextCats.includes(cid)) nextCats.push(cid); });
+          } else {
+            selectedCatIds.forEach(cid => { if (!nextCats.includes(cid)) nextCats.push(cid); });
+          }
+
+          let nextTitle = prev.title || "";
+          if (isSingleDaySingleEmp || scope === "single" || scope === "series" || titleText) {
+            nextTitle = titleText;
+          }
+
+          let nextMemo = prev.memo || "";
+          if (canMemo) {
+            if (isSingleDaySingleEmp || scope === "single" || scope === "series") {
+              nextMemo = memoText;
+            } else if (memoText) {
+              nextMemo = memoText;
+            }
+          }
+
+          if (nextCats.length === 0 && !nextTitle && !nextMemo) {
+            delete appData.entries[key];
+          } else {
+            const nextObj = { cats: nextCats, title: nextTitle, memo: nextMemo };
+            if (effectiveSeriesId) {
+              nextObj.seriesId = effectiveSeriesId;
+            }
+            appData.entries[key] = nextObj;
+          }
+        }
+      }
+
+      if (!isAdmin && actuallyWrittenForDraft.length > 0) {
+        recordUserDraftAction({
+          action: "upsert",
+          empIds: actuallyWrittenForDraft,
+          startDate: startStr,
+          endDate: endStr,
+          dates,
+          catIds: selectedCatIds,
+          title: titleText,
+          memo: memoText,
+          snapshots: draftSnapshots
+        });
+      }
+
+      if (!isAdmin) {
+        const savedFileOk = await saveUserDraftSafeFile();
+        if (!savedFileOk) {
+          // Rollback, damit Browser-Stand und Netzwerkordner synchron bleiben
+          if (stateBackupBeforeApply) {
+            appData = migrateData(JSON.parse(stateBackupBeforeApply));
+            persistLocal();
+            updateRoleUI();
+            renderAllViews();
+          }
+          showToast("Speichervorgang abgebrochen – Entwurf wurde nicht übernommen.");
+          return false;
+        }
+        renderAllViews();
+        return true;
+      }
+
+      persistLocal();
+      renderAllViews();
+      showToast("Änderungen gespeichert (bitte für alle Mitarbeiter noch 'Speichern (Safes)' ausführen).");
+      return true;
+    }
+
+    /* ==================== ADMIN VERWALTUNGSANSICHT ==================== */
+    function renderAdminView() {
+      document.getElementById("safePathInput").value = appData.safeFolderPath || "K:\Dateien\Planer\Safes";
+      const retSel = document.getElementById("retentionYearsSelect");
+      if (retSel) retSel.value = String(appData.autoCleanupYears ?? 2);
+      document.getElementById("permUserMemo").checked = Boolean(appData.userCanCreateMemo);
+      const permSaveEl = document.getElementById("permUserSave");
+      if (permSaveEl) permSaveEl.checked = Boolean(appData.userCanSaveSafe);
+
+      // Benutzer-Rechte für Kategorien
+      document.getElementById("userCatPermList").innerHTML = appData.categories.map(c => `
+        <div style="display:flex; align-items:center; justify-content:space-between; background:#fff; border:1px solid var(--border); border-radius:6px; padding:5px 8px;">
+          <span style="display:inline-flex; align-items:center; gap:6px; font-size:12.5px; font-weight:600;">
+            <span class="legend-chip" style="background:${c.color};">${escapeHtml(c.code)}</span>
+            ${escapeHtml(c.label)}
+          </span>
+          <label class="switch">
+            <input type="checkbox" ${c.userAllowed ? "checked" : ""} onchange="toggleCatUserAllowed('${c.id}', this.checked)" />
+            <span class="slider"></span>
+          </label>
+        </div>
+      `).join("");
+
+      // Mitarbeiter-Tabelle
+      const emps = sortEmployees(appData.employees, "name_asc");
+      document.getElementById("adminEmpTable").innerHTML = `
+        <thead>
+          <tr>
+            <th>Name</th>
+            <th>Abteilung</th>
+            <th>Geburtstag</th>
+            <th>Urlaub</th>
+            <th>Anzeige (🎂 / 🌴)</th>
+            <th>Status</th>
+            <th>Aktionen</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${emps.map(e => {
+            const dept = getDeptById(e.deptId);
+            return `<tr>
+              <td><strong>${escapeHtml(e.name)}</strong></td>
+              <td><span class="dept-dot" style="background:${dept.color};"></span> ${escapeHtml(dept.name)}</td>
+              <td>${e.birthday || "–"}</td>
+              <td>${e.vacationDays} T.</td>
+              <td>
+                <span title="Geburtstag im Kalender">${e.showBirthday ? "🎂 An" : "🎂 Aus"}</span> &nbsp;/&nbsp;
+                <span title="Urlaubszähler im Kalender">${e.showVacationDays ? "🌴 An" : "🌴 Aus"}</span>
+              </td>
+              <td>
+                <label class="switch" title="Aktiv / Passiv umschalten">
+                  <input type="checkbox" ${e.active ? "checked" : ""} onchange="toggleEmpActive('${e.id}', this.checked)" />
+                  <span class="slider"></span>
+                </label>
+              </td>
+              <td style="white-space:nowrap;">
+                <button class="btn btn-sm" onclick="openEmpModal('${e.id}')">✏️</button>
+                <button class="btn btn-sm btn-danger" onclick="deleteEmployee('${e.id}')">🗑️</button>
+              </td>
+            </tr>`;
+          }).join("")}
+        </tbody>`;
+
+      // Abteilungs-Tabelle
+      document.getElementById("adminDeptTable").innerHTML = `
+        <thead><tr><th>Farbe</th><th>Abteilung</th><th>Aktionen</th></tr></thead>
+        <tbody>
+          ${appData.departments.map(d => `<tr>
+            <td><span class="dept-dot" style="background:${d.color}; width:14px; height:14px;"></span></td>
+            <td><strong>${escapeHtml(d.name)}</strong></td>
+            <td>
+              <button class="btn btn-sm" onclick="openDeptModal('${d.id}')">✏️</button>
+              <button class="btn btn-sm btn-danger" onclick="deleteDepartment('${d.id}')">🗑️</button>
+            </td>
+          </tr>`).join("")}
+        </tbody>`;
+
+      // Kategorien-Tabelle
+      document.getElementById("adminCatTable").innerHTML = `
+        <thead>
+          <tr>
+            <th>Kürzel</th>
+            <th>Langtext</th>
+            <th>Priorität</th>
+            <th>Urlaubs-Übersicht</th>
+            <th>Aktionen</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${appData.categories.map(c => `<tr>
+            <td><span class="legend-chip" style="background:${c.color};">${escapeHtml(c.code)}</span></td>
+            <td><strong>${escapeHtml(c.label)}</strong> ${c.countsAsVacation ? "<small>(Urlaubsabzug)</small>" : ""}</td>
+            <td><span class="prio-badge prio-${c.prio || 2}">Prio ${c.prio || 2}</span></td>
+            <td>
+              <label class="switch">
+                <input type="checkbox" ${c.showInVacOverview ? "checked" : ""} onchange="toggleCatVacOverview('${c.id}', this.checked)" />
+                <span class="slider"></span>
+              </label>
+            </td>
+            <td style="white-space:nowrap;">
+              <button class="btn btn-sm" onclick="openCatModal('${c.id}')">✏️</button>
+              <button class="btn btn-sm btn-danger" onclick="deleteCategory('${c.id}')">🗑️</button>
+            </td>
+          </tr>`).join("")}
+        </tbody>`;
+    }
+
+    function toggleUserMemoPerm(val) {
+      appData.userCanCreateMemo = val;
+      persistLocal();
+      showToast("Memo-Berechtigung für Mitarbeiter aktualisiert.");
+    }
+
+    function toggleUserSavePerm(val) {
+      appData.userCanSaveSafe = val;
+      persistLocal();
+      updateRoleUI();
+      showToast(val
+        ? "Mitarbeiter-Entwurfsspeicherung aktiviert (wird beim nächsten Safe-Speichern übernommen)."
+        : "Mitarbeiter-Entwurfsspeicherung deaktiviert.");
+    }
+
+    function toggleCatUserAllowed(catId, val) {
+      const cat = getCatById(catId);
+      if (cat) {
+        cat.userAllowed = val;
+        persistLocal();
+      }
+    }
+
+    function toggleCatVacOverview(catId, val) {
+      const cat = getCatById(catId);
+      if (cat) {
+        cat.showInVacOverview = val;
+        persistLocal();
+        renderVacYearView();
+      }
+    }
+
+    function toggleEmpActive(empId, val) {
+      const emp = appData.employees.find(e => e.id === empId);
+      if (emp) {
+        emp.active = val;
+        persistLocal();
+        renderAllViews();
+      }
+    }
+
+    /* Mitarbeiter CRUD */
+    function openEmpModal(empId = null) {
+      const deptSel = document.getElementById("empDeptSelect");
+      deptSel.innerHTML = appData.departments.map(d => `<option value="${d.id}">${escapeHtml(d.name)}</option>`).join("");
+
+      if (empId) {
+        const emp = appData.employees.find(e => e.id === empId);
+        document.getElementById("empModalTitle").textContent = "Mitarbeiter bearbeiten";
+        document.getElementById("editEmpId").value = emp.id;
+        document.getElementById("empNameInput").value = emp.name;
+        deptSel.value = emp.deptId;
+        document.getElementById("empBirthInput").value = emp.birthday || "";
+        document.getElementById("empVacInput").value = emp.vacationDays ?? 30;
+        document.getElementById("empActiveInput").checked = emp.active !== false;
+        document.getElementById("empShowBdayInput").checked = emp.showBirthday !== false;
+        document.getElementById("empShowVacInput").checked = emp.showVacationDays !== false;
+      } else {
+        document.getElementById("empModalTitle").textContent = "Neuen Mitarbeiter anlegen";
+        document.getElementById("editEmpId").value = "";
+        document.getElementById("empNameInput").value = "";
+        document.getElementById("empBirthInput").value = "";
+        document.getElementById("empVacInput").value = 30;
+        document.getElementById("empActiveInput").checked = true;
+        document.getElementById("empShowBdayInput").checked = true;
+        document.getElementById("empShowVacInput").checked = true;
+      }
+      openModal("empModal");
+    }
+
+    function saveEmployee() {
+      const id = document.getElementById("editEmpId").value;
+      const name = document.getElementById("empNameInput").value.trim();
+      if (!name) { alert("Bitte einen Namen eingeben."); return; }
+
+      const payload = {
+        name,
+        deptId: document.getElementById("empDeptSelect").value,
+        birthday: document.getElementById("empBirthInput").value,
+        vacationDays: parseInt(document.getElementById("empVacInput").value, 10) || 0,
+        active: document.getElementById("empActiveInput").checked,
+        showBirthday: document.getElementById("empShowBdayInput").checked,
+        showVacationDays: document.getElementById("empShowVacInput").checked
+      };
+
+      if (id) {
+        const idx = appData.employees.findIndex(e => e.id === id);
+        if (idx >= 0) appData.employees[idx] = { ...appData.employees[idx], ...payload };
+      } else {
+        appData.employees.push({ id: "emp_" + Date.now(), ...payload });
+      }
+
+      persistLocal();
+      closeModal("empModal");
+      renderAllViews();
+      showToast("Mitarbeiter gespeichert.");
+    }
+
+    function deleteEmployee(id) {
+      if (!confirm("Mitarbeiter wirklich löschen?")) return;
+      appData.employees = appData.employees.filter(e => e.id !== id);
+      persistLocal();
+      renderAllViews();
+    }
+
+    /* Abteilung CRUD */
+    function openDeptModal(deptId = null) {
+      if (deptId) {
+        const d = getDeptById(deptId);
+        document.getElementById("deptModalTitle").textContent = "Abteilung bearbeiten";
+        document.getElementById("editDeptId").value = d.id;
+        document.getElementById("deptNameInput").value = d.name;
+        document.getElementById("deptColorInput").value = d.color;
+      } else {
+        document.getElementById("deptModalTitle").textContent = "Neue Abteilung";
+        document.getElementById("editDeptId").value = "";
+        document.getElementById("deptNameInput").value = "";
+        document.getElementById("deptColorInput").value = "#2563eb";
+      }
+      openModal("deptModal");
+    }
+
+    function saveDepartment() {
+      const id = document.getElementById("editDeptId").value;
+      const name = document.getElementById("deptNameInput").value.trim();
+      const color = document.getElementById("deptColorInput").value;
+      if (!name) { alert("Bitte einen Abteilungsnamen eingeben."); return; }
+
+      if (id) {
+        const d = appData.departments.find(x => x.id === id);
+        if (d) { d.name = name; d.color = color; }
+      } else {
+        const newId = "dept_" + Date.now();
+        appData.departments.push({ id: newId, name, color });
+        selectedVacDepts.add(newId);
+      }
+      persistLocal();
+      closeModal("deptModal");
+      renderAllViews();
+    }
+
+    function deleteDepartment(id) {
+      if (appData.departments.length <= 1) { alert("Mindestens eine Abteilung muss erhalten bleiben."); return; }
+      if (!confirm("Abteilung löschen?")) return;
+      appData.departments = appData.departments.filter(d => d.id !== id);
+      selectedVacDepts.delete(id);
+      persistLocal();
+      renderAllViews();
+    }
+
+    /* Kategorie CRUD */
+    function openCatModal(catId = null) {
+      if (catId) {
+        const c = getCatById(catId);
+        document.getElementById("catModalTitle").textContent = "Kategorie bearbeiten";
+        document.getElementById("editCatId").value = c.id;
+        document.getElementById("catLabelInput").value = c.label;
+        document.getElementById("catCodeInput").value = c.code;
+        document.getElementById("catColorInput").value = c.color;
+        document.getElementById("catPrioSelect").value = String(c.prio || 2);
+        document.getElementById("catCountsVacInput").checked = Boolean(c.countsAsVacation);
+        document.getElementById("catShowVacOverviewInput").checked = Boolean(c.showInVacOverview);
+        document.getElementById("catUserAllowedInput").checked = Boolean(c.userAllowed);
+      } else {
+        document.getElementById("catModalTitle").textContent = "Neue Kategorie anlegen";
+        document.getElementById("editCatId").value = "";
+        document.getElementById("catLabelInput").value = "";
+        document.getElementById("catCodeInput").value = "";
+        document.getElementById("catColorInput").value = "#16a34a";
+        document.getElementById("catPrioSelect").value = "2";
+        document.getElementById("catCountsVacInput").checked = false;
+        document.getElementById("catShowVacOverviewInput").checked = false;
+        document.getElementById("catUserAllowedInput").checked = false;
+      }
+      openModal("catModal");
+    }
+
+    function saveCategory() {
+      const id = document.getElementById("editCatId").value;
+      const label = document.getElementById("catLabelInput").value.trim();
+      const code = document.getElementById("catCodeInput").value.trim();
+      if (!label || !code) { alert("Bitte Langtext und Kurztext eingeben."); return; }
+
+      const payload = {
+        label,
+        code,
+        color: document.getElementById("catColorInput").value,
+        prio: parseInt(document.getElementById("catPrioSelect").value, 10) || 2,
+        countsAsVacation: document.getElementById("catCountsVacInput").checked,
+        showInVacOverview: document.getElementById("catShowVacOverviewInput").checked,
+        userAllowed: document.getElementById("catUserAllowedInput").checked
+      };
+
+      if (id) {
+        const idx = appData.categories.findIndex(c => c.id === id);
+        if (idx >= 0) appData.categories[idx] = { ...appData.categories[idx], ...payload };
+      } else {
+        appData.categories.push({ id: "cat_" + Date.now(), ...payload });
+      }
+      persistLocal();
+      closeModal("catModal");
+      renderAllViews();
+    }
+
+    function deleteCategory(id) {
+      if (!confirm("Kategorie wirklich löschen?")) return;
+      appData.categories = appData.categories.filter(c => c.id !== id);
+      persistLocal();
+      renderAllViews();
+    }
+
+    /* ==================== EXCEL EXPORT ==================== */
+    function exportCurrentViewExcel() {
+      let tableHtml = "";
+      let filename = "TeamPlaner_Export.xls";
+
+      if (currentView === "month") {
+        const m = parseInt(document.getElementById("monthSelect").value, 10);
+        const y = document.getElementById("yearSelect").value;
+        tableHtml = document.getElementById("monthMatrixTable").outerHTML;
+        filename = `Monatsuebersicht_${MONTHS_DE[m]}_${y}.xls`;
+      } else if (currentView === "vacYear") {
+        const y = document.getElementById("vacYearSelect").value;
+        tableHtml = document.getElementById("vacMatrixTable").outerHTML;
+        filename = `Gesamt_Urlaubsuebersicht_${y}.xls`;
+      } else if (currentView === "empYear") {
+        const empId = document.getElementById("empYearEmpSelect").value;
+        const emp = appData.employees.find(e => e.id === empId);
+        const y = document.getElementById("empYearSelect").value;
+        tableHtml = buildEmpYearExportTable(emp, parseInt(y, 10));
+        filename = `Jahresuebersicht_${(emp ? emp.name : "Mitarbeiter").replace(/\s+/g, "_")}_${y}.xls`;
+      }
+
+      const fullHtml = `
+        <html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel">
+        <head><meta charset="UTF-8" /></head>
+        <body>${tableHtml}</body>
+        </html>`;
+
+      const blob = new Blob([fullHtml], { type: "application/vnd.ms-excel;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast(`Excel-Export erstellt: ${filename}`);
+    }
+
+    function buildEmpYearExportTable(emp, year) {
+      if (!emp) return "<table></table>";
+      let html = `<table border="1"><thead><tr><th>Monat</th>`;
+      for (let d = 1; d <= 31; d++) html += `<th>${d}</th>`;
+      html += `</tr></thead><tbody>`;
+      for (let m = 0; m < 12; m++) {
+        const dim = new Date(year, m + 1, 0).getDate();
+        html += `<tr><td><strong>${MONTHS_DE[m]}</strong></td>`;
+        for (let d = 1; d <= 31; d++) {
+          if (d > dim) {
+            html += `<td style="background:#eee;"></td>`;
+          } else {
+            const iso = formatDateISO(new Date(year, m, d));
+            const entry = appData.entries[`${emp.id}|${iso}`];
+            const codes = (entry && entry.cats ? entry.cats.map(cid => getCatById(cid)?.code).filter(Boolean) : []).join("+");
+            html += `<td>${escapeHtml(codes)}</td>`;
+          }
+        }
+        html += `</tr>`;
+      }
+      html += `</tbody></table>`;
+      return html;
+    }
+
+    initUI();
+  </script>
+</body>
+</html>
